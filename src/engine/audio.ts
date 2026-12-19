@@ -18,9 +18,14 @@ export class StageAudio {
   #mode: Atmosphere = "old";
   #fault = false;
   #focus?: MachineId;
+  #listeningUntil = 0;
+  #solo = new Set<GainNode>();
+  #recordSolo = false;
+  #ambientParts = new Set<GainNode>();
   #sacrificed = false;
   #envelopes = new Set<GainNode>();
 
+  get silent(): boolean { return this.#mode === "silent"; }
   get muted(): boolean { return this.#muted; }
 
   startAmbience(): void {
@@ -58,7 +63,37 @@ export class StageAudio {
   }
   focus(id?: MachineId): void { this.#focus = id; }
   repair(): void { this.#fault = false; }
-  sacrifice(): void { this.#sacrificed = true; }
+  sacrifice(): void {
+    this.#sacrificed = true;
+    this.hushParts();
+  }
+
+  private hushParts(): void {
+    if (!this.#context) return;
+    const now = this.#context.currentTime;
+    for (const gain of [...this.#solo,...this.#ambientParts]) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, .012);
+    }
+    this.#solo.clear();
+    this.#ambientParts.clear();
+  }
+
+  almost(): void {
+    this.setAtmosphere("old");
+    this.chord(false);
+  }
+
+  // The three pitches come from the transformer, fan and tape index.
+  private chord(resolved: boolean): void {
+    if (!this.#context) return;
+    const t = this.#context.currentTime + .1;
+    for (const [beat, pitch, pan] of [[0,220,0],[1,330,.45],[2,440,-.35],[4,660,.45],[5,880,0],[6,440,0]]) {
+      if (!resolved && beat === 6) break;
+      this.tone(t + beat * .76, 1.5, pitch, pitch, .037, pan, "sine");
+      this.tone(t + beat * .76, .4, pitch * 2, pitch * 2, .007, pan, "triangle");
+    }
+  }
 
   private cycle(): void {
     const ctx = this.#context;
@@ -70,36 +105,72 @@ export class StageAudio {
       return;
     }
     const harmony = this.#mode === "harmony";
+    if (harmony) this.chord(true);
+    if (t > this.#listeningUntil && !this.#focus) {
     if (!this.#sacrificed) this.phrase("jerry", t, .38);
     this.phrase("mike", t + (harmony ? 0 : .24), .36);
     this.phrase("linda", t + (harmony ? 0 : .53), .34);
+    }
     this.air(t, 6.2, 220, .018, .55);
     this.tone(t, 6.2, 55, 55, harmony ? .022 : .013, -.2, "sine");
     this.tone(t, 6.2, 82.4, 82.4, harmony ? .018 : .008, .2, "sine");
     if (harmony) this.tone(t, 6.2, 110, 110, .01, 0, "sine");
   }
 
-  voice(id: MachineId): void {
-    if (!this.#context || this.#mode === "silent") return;
-    this.phrase(id, this.#context.currentTime + .03, .7);
+  voice(id: MachineId, part?: number): void {
+    const ctx = this.#context;
+    if (!ctx || this.#mode === "silent" || (id === "jerry" && this.#sacrificed)) return;
+    this.hushParts();
+    this.#listeningUntil = ctx.currentTime + 1.6;
+    this.#recordSolo = true;
+    this.phrase(id, ctx.currentTime + .03, .95, part);
+    this.#recordSolo = false;
   }
 
-  private phrase(id: MachineId, t: number, level: number): void {
-    if (this.#sacrificed && id === "jerry") return;
-    const p = machines[id].x;
-    const a = level * (this.#focus && this.#focus !== id ? .25 : 1);
+  private phrase(id: MachineId, t: number, a: number, part?: number): void {
+    const {x:p, starts} = machines[id];
+    const at = (i:number) => t + (part === undefined ? starts[i] : 0);
+    const hear = (i:number) => part === undefined || part === i;
+    // Moving resonances of a motor buzz approximate the mouth shapes in the log.
+    const reed = (i:number, d:number, hz:number, bands:number[][]) => {
+      const ctx = this.#context!;
+      const motor = ctx.createOscillator();
+      motor.type = "sawtooth";
+      motor.frequency.value = hz;
+      const out = this.envelope(at(i), d, .15*a, p);
+      for (const [from,to] of bands) {
+        const band = ctx.createBiquadFilter();
+        band.type = "bandpass"; band.Q.value = 5;
+        band.frequency.setValueAtTime(from, at(i));
+        band.frequency.exponentialRampToValueAtTime(to, at(i)+d*.85);
+        motor.connect(band); band.connect(out);
+      }
+      motor.start(at(i)); motor.stop(at(i)+d);
+    };
     if (id === "jerry") {
-      this.air(t, .16, 2100, .1 * a, p);
-      this.tone(t + .18, .68, 185, 174, .045 * a, p, "sawtooth");
-      this.tone(t + .95, .28, 880, 880, .035 * a, p, "sine");
+      if (hear(0)) {
+        this.air(t,.035,1100,.38*a,p);
+        this.air(t+.028,.18,2900,.17*a,p);
+        this.tone(t,.21,166,175,.04*a,p,"triangle");
+      }
+      if (hear(1)) reed(1,.59,174,[[580,390],[1860,1330],[2600,1580]]);
+      if (hear(2)) {
+        reed(2,.38,220,[[300,275],[2300,2450]]);
+        this.tone(at(2),.32,880,880,.027*a,p,"sine");
+      }
     } else if (id === "mike") {
-      this.tone(t, .5, 110, 110, .065 * a, p, "triangle");
-      this.tone(t + .5, .6, 220, 440, .045 * a, p, "sine");
-      if (!this.#fault) this.air(t + 1.14, .055, 850, .26 * a, p);
+      if (hear(0)) this.tone(t,.46,110,110,.082*a,p,"triangle");
+      if (hear(1)) reed(1,.56,110,[[785,335],[1170,2240]]);
+      if (hear(2) && !this.#fault) this.air(at(2),.085,1610,.45*a,p);
     } else {
-      this.tone(t, .32, 330, 360, .026 * a, p, "sine");
-      this.tone(t + .32, .72, 165, 165, .04 * a, p, "triangle");
-      this.air(t + 1.07, .42, 1250, .065 * a, p);
+      if (hear(0)) reed(0,.42,165,[[330,410],[1100,2050],[2850,2700]]);
+      if (hear(1)) this.tone(at(1),.46,165,165,.067*a,p,"triangle");
+      if (hear(2)) {
+        this.tone(at(2),.06,330,140,.069*a,p,"triangle");
+        this.air(at(2),.04,3400,.22*a,p);
+        this.air(at(2)+.045,.34,520,.2*a,p);
+        this.air(at(2)+.045,.34,1500,.09*a,p);
+      }
     }
   }
 
@@ -113,7 +184,9 @@ export class StageAudio {
     gain.gain.linearRampToValueAtTime(0, t + duration);
     gain.connect(panner); panner.connect(this.#master!);
     this.#envelopes.add(gain);
-    window.setTimeout(() => { gain.disconnect(); panner.disconnect(); this.#envelopes.delete(gain); }, (t - ctx.currentTime + duration + .2) * 1000);
+    if (this.#recordSolo) this.#solo.add(gain);
+    else if (duration < 1) this.#ambientParts.add(gain);
+    window.setTimeout(() => { gain.disconnect(); panner.disconnect(); this.#envelopes.delete(gain); this.#solo.delete(gain); this.#ambientParts.delete(gain); }, (t - ctx.currentTime + duration + .2) * 1000);
     return gain;
   }
 
@@ -130,7 +203,7 @@ export class StageAudio {
 
   private air(t: number, d: number, frequency: number, volume: number, pan: number): void {
     const ctx = this.#context!;
-    const source = ctx.createBufferSource(); source.buffer = this.#noise!;
+    const source = ctx.createBufferSource(); source.buffer = this.#noise!; source.loop = d > 2;
     const filter = ctx.createBiquadFilter(); filter.type = "bandpass"; filter.frequency.value = frequency; filter.Q.value = .8;
     source.connect(filter); filter.connect(this.envelope(t, d, volume, pan));
     source.onended = () => { source.disconnect(); filter.disconnect(); };

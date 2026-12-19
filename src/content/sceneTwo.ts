@@ -28,7 +28,8 @@ export const sceneTwo: Scene = {
           aside("He looks toward the far corner, as though measuring the floor beneath it."),
           say("I haven't seen that bit of wall since they put the pipe in.")),
       ] }),
-      aside("He accepts the appointment. The message stays open beside the parts search."),
+      aside("He forwards the invitation to his successor. The cursor blinks in the space for a message."),
+      {speaker:"FORWARDED MESSAGE",text:"The light switch is behind the coat. Give the door a pull on your way out.",action:"Send"},
       say("The auction man hasn't answered."),
       say("I'll try a different listing.", { recollection: { key: "search_language", versions: {
         "the inherited name": "I'll try swallow again. With quotation marks this time.",
@@ -58,7 +59,8 @@ export const sceneTwo: Scene = {
     ]),
     visit("mike", "Red square", [
       voice("mike", true),
-      aside("Hum, climb, silence. The third contact doesn't close. The square reports the disagreement; the circle reports something rarer."),
+      aside("He’s already reaching for the third catch when he looks up and sees his hand."),
+      say("That’s how they passed you. When your hand got there before you could say what was missing."),
       say("It isn't quite broken. It's—", { choices: [
         choice("—late.", "daily_failure", "late",
           say("Three milliseconds. The old log has thirty written in it."),
@@ -73,7 +75,9 @@ export const sceneTwo: Scene = {
           aside("The fault log opens naturally at a thumb-darkened page."),
           say("Habit is useful. Right up until it isn't.")),
       ] }),
-      aside("Isolate the card. Count five. Clean the contact. Reseat it. The pencil rests beside the switch, not across it.", { sound: "clank" }),
+      aside("The third card has a little crescent worn into the catch. Just the size of his thumbnail.", {action:"Release the third card",target:[35,30]}),
+      aside("A narrow strip of paper comes out from between the contacts. Half a shopping list, in his own hand.", {sound:"clack"}),
+      say("Eggs. Soap. Good Lord, I hope I got the eggs.", {action:"Clean and reseat the card",target:[35,30]}),
       aside("The red square goes dark. The circular window does not light.", { cue: "repair" }),
       voice("mike"), say("There you are. That's the morning sorted."),
     ], { focusEffect: "fault-lights", clearsFault: true }),
@@ -102,6 +106,9 @@ export const sceneTwo: Scene = {
     ]),
     visit("parts", "Parts heap", [
       aside("The spare timing card is dated in pencil: 4/12/91. Beneath it another date has been rubbed away.", { sound: "clank" }),
+      aside("In the margin of the fitting sheet someone has added a chair on four spindly legs.", {insert:"tongue"}),
+      say("They moved the desk once. I spent a week thinking the fan was sick.", {insert:"tongue"}),
+      say("On Friday Ellis put it back. You could see the dents in the floor.", {insert:"tongue"}),
       say("A new part arrives—", { choices: [
         choice("—sealed.", "modern_part", "sealed",
           say("No fingerprints inside. No question about where it's been."),

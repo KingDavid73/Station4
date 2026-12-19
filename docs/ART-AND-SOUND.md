@@ -15,12 +15,12 @@ actions (clicks, screws, moving components, bleeding a line).
 
 | Machine | Approximate heard syllables | Mechanical sources |
 | --- | --- | --- |
-| Jerry | `[dʒ · ɛɹː · i]` | Gate chuff, rough bearing/capstan, index tone |
-| Mike | `[mː · aɪ · k]` | Transformer, sweeping oscillator, dry timing contact |
-| Linda | `[lɪ · nː · də̤]` | Intake whistle, fan drone, soft valve release |
+| Jerry | `[d͡ʒ · ɛɹ · i]` | Gate chuff, rough bearing/capstan, index tone |
+| Mike | `[mː · aɪ̯ · k]` | Transformer, sweeping oscillator, dry timing contact |
+| Linda | `[lɪ · nː · də̥]` | Intake whistle, fan drone, soft valve release |
 
-These are perceptual associations, not acoustically synthesized human phonemes.
-Mike's fault removes the last contact: `[mː · aɪ …]`. Circle and square are
+Each column in the listening display plays one mechanical event. The IPA is the shop's mnemonic for that event. Filtered motor buzz approximates vowel resonances, with a brief closure and friction for the gate, a shifting pair of resonances for the sweep and a puff of air for the valve. The sounds suggest the names when heard together.
+Mike's fault removes the last contact: `[mː · aɪ̯ · …]`. Circle and square are
 separate indicators: absence of an ordinary fault does not establish perfect
 agreement. The old room's onsets drift; the night scene aligns the surviving
 parts to one measure, with a quiet harmonic underpinning. Jerry stays silent

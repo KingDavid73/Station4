@@ -16,4 +16,11 @@ export const locations: Record<string, Omit<Hotspot, "lines" | "label">> = {
   linda: { id: "cabinet-c", x: 64, y: 17, width: 18, height: 59, walkTo: { x: 68, y: 11 }, closeup: image("mainframe-c"), focusEffect: "reels-2" },
   parts: { id: "parts", x: 81, y: 46, width: 18, height: 37, walkTo: { x: 82, y: 3 }, closeup: image("parts-pile") },
 };
-export const visit = (place: keyof typeof locations, label: string, lines: Line[], extra: Partial<Hotspot> = {}): Hotspot => ({ ...locations[place], label, lines, ...extra });
+const echoes: Record<string, Line[]> = {
+  desk: [aside("No new mail. He checks once more, in case the first check took a while.")],
+  jerry: [voice("jerry"), say("Yes, I wrote it down.")],
+  mike: [voice("mike"), aside("His thumb leaves a clean arc on the round glass.")],
+  linda: [voice("linda"), aside("A loose corner of paper lifts and settles with the fan.")],
+  parts: [aside("He finds the lid of a tin he threw out in April. He puts it back.")],
+};
+export const visit = (place: keyof typeof locations, label: string, lines: Line[], extra: Partial<Hotspot> = {}): Hotspot => ({ ...locations[place], label, lines, revisit: echoes[place], ...extra });

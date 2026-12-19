@@ -546,6 +546,57 @@ body {
 @keyframes operator-work { 0%, 100% { background-position-x: 33.333%; } 50% { background-position-x: 66.666%; } }
 .ending--quiet { background: linear-gradient(transparent 65%, #050605c9); align-content: end; padding-bottom: 3%; }
 .stage--shutdown .ending--quiet { background: #000; align-content: center; transition: opacity 4s; }
+.stage { container-type: inline-size; }
+.stage .character { width: 16.4%; }
+.stage .room { filter: saturate(.78) brightness(.94) contrast(1.02); }
+.stage--modern .room { filter: saturate(.48) brightness(.99); }
+.stage--departed .room { filter: brightness(.55) saturate(.5); }
+.stage--shutdown .room { filter: brightness(.12); }
+.stage--shutdown .new-operator { opacity: 0; transition-duration: 4s; }
+.stage .room { transition: filter 2s; }
+.stage .round { pointer-events: none; background: linear-gradient(90deg, transparent, #050603d9); border: none; color: #bdb5a4; }
+.stage .round li.complete { color: #909584; }
+.stage .dialogue { background: linear-gradient(105deg,#090a08fa,#11110ef5); border-bottom: none; }
+.stage .dialogue__speaker { color: #daba81; }
+.stage .dialogue__text--aside { color: #c8c2b0; }
+.stage .dialogue__text--phonetic { color: #edce90; font-size: clamp(23px,2.6cqw,36px); }
+.dialogue__actions .dialogue__choice { width: 100%; border-width: 0 0 1px; padding-left: 0; }
+.dialogue__choice::before { content: "›  "; color: #daba81; }
+.dialogue__actions button:hover { background: #daba8110; }
+.stage .focus-layer--tea .focus-frame { width: 100%; height: 100%; transform: none; }
+.focus-layer--tea .closeup { filter: brightness(.88); }
+.touch-point {
+  pointer-events: auto; position: absolute; z-index: 2; transform: translate(-50%,-50%);
+  width: clamp(34px,4cqw,60px); aspect-ratio: 1; border: 1px solid #ffe0a6;
+  border-radius: 50%; background: #ffc66d15; cursor: pointer;
+  animation: breathe 2.8s ease-in-out infinite alternate;
+}
+.touch-point:hover, .touch-point:focus-visible { background: #ffc66d50; outline: 2px solid #fff5da; }
+@keyframes breathe { to { box-shadow: 0 0 0 7px #ffe0a621, inset 0 0 15px #ffe0a641; } }
+.stage .curtain { background: black; }
+.curtain { background: linear-gradient(#080907a6,#080907ec), url("/assets/station4/room.png") center / cover; }
+.curtain h1 { font-size: clamp(44px,7vw,90px); letter-spacing: .035em; text-shadow: 0 4px 25px black; }
+.curtain__begin { background: #090a08ba; }
+.stage--modern:has(.new-operator--visible:not(.new-operator--working)) .room-fault {
+  opacity: .9; left: 47.95%; top: 28.7%; width: .55%; background: #ffbb49; border: none;
+}
+.stage[data-scene="day-one"] .new-operator { left: 54%; }
+.stage--tableau .dialogue { width: min(47%,620px); }
+.stage--tableau .new-operator { bottom: 13%; }
+.insert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:8; opacity:0; pointer-events:none; transition:opacity .4s; }
+.stage:has([data-insert="tongue"]) .insert--tongue,
+.stage:has([data-insert="module"]) .insert--module { opacity:1; }
+.stage .dialogue[data-insert] { width: min(45%,560px); }
+.stage .score { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.score button { background:transparent; color:#cabda1; border:1px solid #544936; cursor:pointer; font: 14px Consolas,monospace; padding:8px 2px; }
+.score button:hover,.score button:focus-visible { border-color:#ffda94; }
+.score span { display:block; color:#efca86; font:clamp(22px,2.4cqw,34px) "Station Noto Serif",serif; margin-bottom:6px; }
+@media(max-width:700px){ .stage .dialogue[data-insert] {width:93%;} .score button {font-size:11px;} }
+.stage:has(.focus-layer--tea.focus-layer--visible) .dialogue { width: 45%; }
+@media (max-width:700px) {
+  .stage--tableau .dialogue, .stage:has(.focus-layer--tea.focus-layer--visible) .dialogue { width: 93%; }
+  .stage .focus-layer { overflow: hidden; }
+}
 .ending span { font-size: 14px; }
 .dialogue { max-height: 82%; overflow-y: auto; }
 .dialogue__actions button { font-size: clamp(13px, 1vw, 16px); }

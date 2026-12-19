@@ -45,6 +45,7 @@ export class Stage {
       this.audio,
       this.state,
       (cue) => this.cue(cue),
+      this.required<HTMLButtonElement>(".touch-point"),
     );
     this.wireControls();
   }
@@ -63,10 +64,11 @@ export class Stage {
     this.required(".scene-subtitle").textContent = scene.subtitle;
     this.required(".round__title").textContent = scene.roundTitle ?? "MAINTENANCE ROUND";
     this.stage.classList.toggle("stage--fault", Boolean(scene.faultIndicator));
+    this.stage.dataset.scene = scene.id;
     this.stage.classList.toggle("stage--modern", scene.atmosphere === "modern");
     this.stage.classList.toggle("stage--retirement", Boolean(scene.retirement) || scene.atmosphere === "harmony");
     this.stage.classList.remove("stage--shutdown");
-    this.stage.classList.toggle("stage--departed", scene.atmosphere === "harmony");
+    this.stage.classList.toggle("stage--departed", scene.id === "four-am");
     this.stage.classList.toggle("stage--sacrificed", scene.atmosphere === "harmony");
     if (scene.atmosphere !== "harmony") this.stage.classList.remove("stage--harmony");
     this.stage.setAttribute("aria-label", `${scene.title} machine room`);
@@ -75,9 +77,11 @@ export class Stage {
     this.character.hidden = scene.character === "absent";
     this.required(".round").hidden = Boolean(scene.tableau);
     this.stage.classList.toggle("stage--tableau", Boolean(scene.tableau));
-    this.audio.setAtmosphere(scene.atmosphere ?? "old", Boolean(scene.faultIndicator));
+    if (scene.id !== "day-one") this.audio.setAtmosphere(scene.atmosphere ?? "old", Boolean(scene.faultIndicator));
     this.required(".ending").classList.remove("ending--visible");
     this.renderHotspots(scene.hotspots);
+    this.setHotspotsDisabled(true);
+    this.setHint("");
     this.renderChecklist();
   }
 
@@ -124,9 +128,13 @@ export class Stage {
     this.loadScene(next);
     this.character.style.left = "14%";
     this.setDeskWorking(true);
-    this.setHint("The next shift begins.");
+    this.setHint("");
     await wait(450);
     await this.dialogue.play(next.intro);
+    if (next.id === "four-am") {
+      await this.advanceScene();
+      return;
+    }
     if (next.tableau) {
       this.showEnding();
       this.nextScene.disabled = false;
@@ -177,10 +185,10 @@ export class Stage {
   ): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    this.setDeskWorking(false);
+    if (hotspot.id !== "desk") this.setDeskWorking(false);
     this.light(hotspot);
     this.setHotspotsDisabled(true);
-    this.setHint(hotspot.label);
+    this.setHint("");
     this.audio.focus(machineForHotspot(hotspot.id));
     await this.walk(hotspot.walkTo);
     if (hotspot.focusEffect) {
@@ -197,8 +205,10 @@ export class Stage {
     this.focusFrame.dataset.effect = hotspot.focusEffect ?? "object";
     this.focusLayer.classList.toggle("focus-layer--machine", Boolean(hotspot.focusEffect));
     this.focusLayer.classList.toggle("focus-layer--panel", hotspot.closeup.includes("timing-panel"));
+    this.focusLayer.classList.toggle("focus-layer--tea", hotspot.id === "desk" && !!this.scene?.retirement);
     this.focusLayer.classList.add("focus-layer--visible");
-    await this.dialogue.play(hotspot.lines);
+    const repeat = this.state.isComplete(hotspot.id);
+    await this.dialogue.play(repeat ? hotspot.revisit ?? [{ text: "He stays a moment longer.", aside: true }] : hotspot.lines);
     this.focusLayer.classList.remove("focus-layer--visible");
     this.audio.focus();
     if (hotspot.clearsFault) this.stage.classList.remove("stage--fault");
@@ -215,13 +225,21 @@ export class Stage {
       await wait(300);
       this.busy = true;
       this.light({ ...hotspot, x: 4, y: 28, width: 23, height: 45 });
+      this.setHint("");
+      if (this.scene.retirement) this.required(".round").hidden = true;
       await this.dialogue.play(this.scene.outro);
+      if (this.scene.retirement) {
+        this.dark();
+        await wait(1200);
+        await this.advanceScene();
+        return;
+      }
       this.setHint(`${this.scene.roundTitle ?? "Maintenance round"} complete.`);
       this.showEnding();
     } else {
       this.busy = false;
       this.setHotspotsDisabled(false);
-      this.setHint("He returns to the desk. The room keeps talking.");
+      this.setHint("");
     }
   }
 
@@ -238,10 +256,23 @@ export class Stage {
     this.setHint("");
   }
 
-  private cue(cue: NonNullable<Line["cue"]>): void {
+  private async cue(cue: NonNullable<Line["cue"]>): Promise<void> {
+    if (cue === "almost") this.audio.almost();
+    if (cue === "approach" || cue === "transfer" || cue === "return") {
+      const id = cue === "approach" ? "cabinet-a" : cue === "transfer" ? "cabinet-b" : "desk";
+      const stop = this.scene!.hotspots.find(h => h.id === id)!;
+      this.light(stop);
+      this.setDeskWorking(false);
+      this.character.classList.remove("character--machine-working");
+      await this.walk(stop.walkTo);
+      if (id === "desk") this.setDeskWorking(true);
+      else this.character.classList.add("character--machine-working");
+      await wait(700);
+    }
     if (cue === "repair") { this.stage.classList.remove("stage--fault"); this.audio.repair(); }
     if (cue === "sacrifice") { this.stage.classList.add("stage--sacrificed"); this.audio.sacrifice(); }
     if (cue === "leave") {
+      this.dark();
       this.stage.classList.add("stage--departed");
       this.setDeskWorking(false);
       this.character.classList.add("character--left");
@@ -252,10 +283,14 @@ export class Stage {
     if (cue === "operator-enter") this.required(".new-operator").classList.add("new-operator--visible");
     if (cue === "operator-work") this.required(".new-operator").classList.add("new-operator--working");
     if (cue === "operator-leave") this.required(".new-operator").classList.remove("new-operator--visible");
-    if (cue === "harmony") this.stage.classList.add("stage--harmony", "stage--sacrificed");
+    if (cue === "harmony") {
+      await wait(2450);
+      this.stage.classList.add("stage--harmony", "stage--sacrificed");
+    }
     if (cue === "shutdown") {
       this.stage.classList.add("stage--shutdown");
       this.stage.classList.remove("stage--harmony");
+      this.audio.play("clack", .24);
       this.audio.setAtmosphere("silent");
     }
   }
@@ -369,6 +404,7 @@ export class Stage {
           <div class="focus-layer">
             <div class="focus-frame">
               <img class="closeup" alt="" />
+              <button class="touch-point" hidden></button>
               <div class="machine-effects" aria-hidden="true">
                 <i class="reel reel--1"></i>
                 <i class="reel reel--2"></i>
@@ -384,8 +420,10 @@ export class Stage {
               </div>
             </div>
           </div>
+          <img class="insert insert--tongue" src="/assets/station4/tongue.png" alt="Three file marks on a brass relay, repeated in a drawing beside an ear." />
+          <img class="insert insert--module" src="/assets/station4/module.png" alt="A sealed replacement module in fitted foam." />
           <div class="dialogue" aria-live="polite"></div>
-          <div class="stage-hint">The shift has not begun.</div>
+          <div class="stage-hint"></div>
           <aside class="round">
             <div class="round__title">MIDDAY ROUND</div>
             <ul class="round-list"></ul>

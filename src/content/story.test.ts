@@ -40,7 +40,7 @@ describe("complete stage play", () => {
     const mike = sceneTwo.hotspots.find(h => h.clearsFault)!;
     expect(mike.lines.some(l => l.cue === "repair")).toBe(true);
     expect(mike.lines.some(l => l.cue === "harmony")).toBe(false);
-    expect(finalScene.outro.map(l => l.cue).filter(Boolean)).toEqual(["sacrifice", "leave"]);
+    expect(finalScene.outro.map(l => l.cue).filter(Boolean)).toEqual(["approach", "sacrifice", "transfer", "return", "leave"]);
     expect(nightScene.intro[0].cue).toBe("harmony");
     expect(morningScene.intro.some(l => l.cue === "shutdown")).toBe(true);
   });

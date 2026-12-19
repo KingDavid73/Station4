@@ -30,6 +30,18 @@ describe("machine score", () => {
     const before = count(); audio.voice("mike"); expect(count()).toBe(before);
     audio.repair(); audio.voice("mike"); expect(count()).toBe(before + 1);
   });
+  it("isolates the selected part and keeps a failed contact silent", async () => {
+    const audio = new StageAudio();
+    audio.setAtmosphere("old",true);
+    audio.startAmbience(); await Promise.resolve();
+    const before = nodes.length;
+    audio.voice("mike",2);
+    expect(nodes.length).toBe(before);
+    audio.repair();
+    audio.voice("mike",2);
+    expect(nodes.slice(before).filter(n => n.type === "noise")).toHaveLength(1);
+    expect(nodes.slice(before).some(n => n.type === "oscillator")).toBe(false);
+  });
   it("keeps the donor silent during the final harmony", async () => {
     const audio = new StageAudio(); audio.startAmbience(); await Promise.resolve();
     audio.sacrifice(); audio.setAtmosphere("harmony");

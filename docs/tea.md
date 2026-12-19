@@ -1,0 +1,5 @@
+# Retirement tea
+
+Built-in image generation prompt for `public/assets/station4/tea.png`
+
+Wide 16:9 narrative game illustration, close-up still life from a quiet industrial stage play. A retirement party for one old technician and his three mainframes. Oblique view across scratched dark wooden workbench under pool of warm desk lamplight. At right center a humble small square grocery cake in a foil tray, plain ivory icing, cut into four equal quarters with two knife strokes, each portion has one tiny thin unlit blue birthday candle. Exactly three empty small paper cups lined up facing it, one chipped dark green ceramic mug of coffee beside them. Worn pocket notebook, pencil and an old brass electrical relay. In soft deep shadow in background three enormous 1960s tape computers with pinprick amber lights. Leave lower left dark for game overlay. Elegant angular hand painted cut paper gouache shapes, black shadows, limited dusty olive ochre tobacco, quiet humor, restrained theatrical light, no text, no people, no UI. Full bleed.

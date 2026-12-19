@@ -20,9 +20,12 @@ export interface Line {
   choices?: Choice[];
   aside?: boolean;
   voice?: "jerry" | "mike" | "linda";
-  cue?: "repair" | "harmony" | "shutdown" | "leave" | "sacrifice" | "operator-enter" | "operator-work" | "operator-leave";
+  cue?: "repair" | "harmony" | "shutdown" | "leave" | "sacrifice" | "operator-enter" | "operator-work" | "operator-leave" | "approach" | "transfer" | "return" | "almost";
   recollection?: { key: string; versions: Record<string, string> };
   duration?: number;
+  action?: string;
+  insert?: "tongue" | "module";
+  target?: [number, number];
 }
 
 export interface StagePoint {
@@ -41,6 +44,7 @@ export interface Hotspot {
   closeup: string;
   focusEffect?: "reels-3" | "reels-2" | "lights" | "fault-lights";
   clearsFault?: boolean;
+  revisit?: Line[];
   lines: Line[];
 }
 
