@@ -1,5 +1,8 @@
 import { StageAudio } from "./audio";
 import { Dialogue } from "./dialogue";
+import { dressRoom } from "./staging";
+import { Performer, preloadCast, reducedMotion } from "./performer";
+import { Terminal } from "./terminal";
 import { StoryState } from "./state";
 import { machineForHotspot } from "./machines";
 import type { Hotspot, Line, Scene, StagePoint } from "./types";
@@ -14,6 +17,8 @@ export class Stage {
   private readonly hotspotLayer: HTMLElement;
   private readonly spotlight: HTMLElement;
   private readonly character: HTMLElement;
+  private readonly technician: Performer;
+  private readonly successor: Performer;
   private readonly dialogue: Dialogue;
   private readonly closeup: HTMLImageElement;
   private readonly focusLayer: HTMLElement;
@@ -30,9 +35,13 @@ export class Stage {
   constructor(private readonly root: HTMLElement) {
     root.innerHTML = this.markup();
     this.stage = this.required(".stage");
+    dressRoom(this.stage);
     this.hotspotLayer = this.required(".hotspots");
     this.spotlight = this.required(".spotlight");
     this.character = this.required(".character");
+    this.technician = new Performer(this.character);
+    this.successor = new Performer(this.required(".new-operator"));
+    preloadCast();
     this.closeup = this.required<HTMLImageElement>(".closeup");
     this.focusLayer = this.required(".focus-layer");
     this.focusFrame = this.required(".focus-frame");
@@ -46,6 +55,7 @@ export class Stage {
       this.state,
       (cue) => this.cue(cue),
       this.required<HTMLButtonElement>(".touch-point"),
+      new Terminal(this.required(".terminal"), () => this.audio.relayClip()),
     );
     this.wireControls();
   }
@@ -75,6 +85,7 @@ export class Stage {
     this.required(".new-operator").classList.remove("new-operator--visible", "new-operator--working");
     this.required<HTMLImageElement>(".room").src = scene.room ?? "/assets/station4/room.png";
     this.character.hidden = scene.character === "absent";
+    if (!this.character.hidden) this.atDesk();
     this.required(".round").hidden = Boolean(scene.tableau);
     this.stage.classList.toggle("stage--tableau", Boolean(scene.tableau));
     if (scene.id !== "day-one") this.audio.setAtmosphere(scene.atmosphere ?? "old", Boolean(scene.faultIndicator));
@@ -96,8 +107,7 @@ export class Stage {
       this.curtain.classList.add("curtain--open");
       await wait(700);
       await this.dialogue.play(this.scene.intro);
-      this.setDeskWorking(true);
-      this.setHint("Move the pointer through the room. Listen for what answers.");
+      this.setHint("Choose a stop in the room or on the list. Listen for what answers.");
       this.busy = false;
       this.setHotspotsDisabled(false);
     });
@@ -126,8 +136,6 @@ export class Stage {
     await wait(500);
     this.sceneIndex += 1;
     this.loadScene(next);
-    this.character.style.left = "14%";
-    this.setDeskWorking(true);
     this.setHint("");
     await wait(450);
     await this.dialogue.play(next.intro);
@@ -140,7 +148,7 @@ export class Stage {
       this.nextScene.disabled = false;
       return;
     }
-    this.setHint("Move the pointer through the room. Listen for what answers.");
+    this.setHint("");
     this.busy = false;
     this.nextScene.disabled = false;
     this.setHotspotsDisabled(false);
@@ -185,41 +193,46 @@ export class Stage {
   ): Promise<void> {
     if (this.busy) return;
     this.busy = true;
-    if (hotspot.id !== "desk") this.setDeskWorking(false);
     this.light(hotspot);
     this.setHotspotsDisabled(true);
     this.setHint("");
     this.audio.focus(machineForHotspot(hotspot.id));
-    await this.walk(hotspot.walkTo);
-    if (hotspot.focusEffect) {
-      this.character.classList.add("character--machine-working");
-      this.audio.play("clack", 0.25);
-      await wait(1400);
-    } else if (hotspot.id === "desk") {
-      this.setDeskWorking(true);
-    }
     this.closeup.src = hotspot.closeup;
+    if (hotspot.id !== "desk") {
+      await this.walk(hotspot.walkTo);
+      this.technician.inspect(hotspot.id);
+      await wait(600);
+      this.audio.play(hotspot.id === "parts" ? "clank" : "clack", 0.25);
+      await wait(hotspot.id === "parts" ? 1080 : 800);
+    }
     await this.closeup.decode().catch(() => undefined);
     if (this.closeup.naturalHeight) this.focusFrame.style.setProperty("--art-ratio", String(this.closeup.naturalWidth / this.closeup.naturalHeight));
     this.closeup.alt = `${hotspot.label}, inspected at close range`;
     this.focusFrame.dataset.effect = hotspot.focusEffect ?? "object";
+    delete this.focusFrame.dataset.mechanism;
     this.focusLayer.classList.toggle("focus-layer--machine", Boolean(hotspot.focusEffect));
     this.focusLayer.classList.toggle("focus-layer--panel", hotspot.closeup.includes("timing-panel"));
     this.focusLayer.classList.toggle("focus-layer--tea", hotspot.id === "desk" && !!this.scene?.retirement);
     this.focusLayer.classList.add("focus-layer--visible");
     const repeat = this.state.isComplete(hotspot.id);
+    if (hotspot.id === "desk" && !this.scene?.retirement) {
+      this.stage.dataset.screen = repeat ? "inbox" : this.scene?.id;
+    }
     await this.dialogue.play(repeat ? hotspot.revisit ?? [{ text: "He stays a moment longer.", aside: true }] : hotspot.lines);
+    delete this.stage.dataset.screen;
     this.focusLayer.classList.remove("focus-layer--visible");
     this.audio.focus();
     if (hotspot.clearsFault) this.stage.classList.remove("stage--fault");
-    this.character.classList.remove("character--machine-working");
-    this.setDeskWorking(false);
     this.state.complete(hotspot.id);
     button.classList.add("hotspot--complete");
     button.querySelector("span")?.setAttribute("data-complete", "✓");
     this.renderChecklist();
-    await this.walk({ x: 14, y: 6.4 });
-    this.setDeskWorking(true);
+    if (hotspot.id !== "desk") {
+      this.technician.release(hotspot.id === "parts");
+      if (!reducedMotion()) await wait(hotspot.id === "parts" ? 780 : 360);
+      await this.walk(this.desk);
+      this.atDesk();
+    }
     this.dark();
     if (this.scene && this.state.completedCount === this.scene.hotspots.length) {
       await wait(300);
@@ -227,6 +240,11 @@ export class Stage {
       this.light({ ...hotspot, x: 4, y: 28, width: 23, height: 45 });
       this.setHint("");
       if (this.scene.retirement) this.required(".round").hidden = true;
+      if (this.scene.id === "midday") {
+        this.technician.listen();
+        await this.dialogue.listeningLesson();
+        this.atDesk();
+      }
       await this.dialogue.play(this.scene.outro);
       if (this.scene.retirement) {
         this.dark();
@@ -234,7 +252,6 @@ export class Stage {
         await this.advanceScene();
         return;
       }
-      this.setHint(`${this.scene.roundTitle ?? "Maintenance round"} complete.`);
       this.showEnding();
     } else {
       this.busy = false;
@@ -250,8 +267,13 @@ export class Stage {
     const hasNext = this.sceneIndex < this.scenes.length - 1;
     this.nextScene.textContent = ending?.nextLabel ?? "Begin next shift";
     this.nextScene.hidden = !hasNext;
+    this.required(".round").hidden = true;
     this.required(".ending").classList.toggle("ending--quiet", Boolean(this.scene?.tableau) || this.scene?.id === "retirement");
     this.required(".ending").classList.add("ending--visible");
+    if (hasNext) {
+      this.nextScene.disabled = false;
+      this.nextScene.focus({ preventScroll: true });
+    }
     this.dark();
     this.setHint("");
   }
@@ -262,27 +284,41 @@ export class Stage {
       const id = cue === "approach" ? "cabinet-a" : cue === "transfer" ? "cabinet-b" : "desk";
       const stop = this.scene!.hotspots.find(h => h.id === id)!;
       this.light(stop);
-      this.setDeskWorking(false);
-      this.character.classList.remove("character--machine-working");
-      await this.walk(stop.walkTo);
-      if (id === "desk") this.setDeskWorking(true);
-      else this.character.classList.add("character--machine-working");
-      await wait(700);
+      await this.walk(stop.walkTo, false);
+      if (id === "desk") this.atDesk();
+      else this.technician.inspect(id);
+      await wait(1300);
     }
     if (cue === "repair") { this.stage.classList.remove("stage--fault"); this.audio.repair(); }
     if (cue === "sacrifice") { this.stage.classList.add("stage--sacrificed"); this.audio.sacrifice(); }
     if (cue === "leave") {
       this.dark();
       this.stage.classList.add("stage--departed");
-      this.setDeskWorking(false);
-      this.character.classList.add("character--left");
+      this.technician.lookBack();
+      await wait(1600);
+      this.technician.leave();
       this.character.style.setProperty("--walk-duration", "3000ms");
-      this.character.style.left = "-18%";
-      window.setTimeout(() => { this.character.hidden = true; this.character.classList.remove("character--left"); }, 3000);
+      this.character.style.left = "-10%";
+      window.setTimeout(() => { this.character.hidden = true; }, 3000);
     }
-    if (cue === "operator-enter") this.required(".new-operator").classList.add("new-operator--visible");
-    if (cue === "operator-work") this.required(".new-operator").classList.add("new-operator--working");
-    if (cue === "operator-leave") this.required(".new-operator").classList.remove("new-operator--visible");
+    if (cue === "operator-enter") {
+      const actor = this.required(".new-operator");
+      actor.classList.add("new-operator--visible");
+      if (this.scene?.id === "modern") {
+        this.successor.carry(false);
+        if (!reducedMotion()) await wait(2050);
+        this.successor.hold();
+      } else this.successor.write();
+    }
+    if (cue === "operator-work") {
+      this.required(".new-operator").classList.add("new-operator--working");
+      this.successor.exchange();
+    }
+    if (cue === "operator-leave") {
+      this.successor.carry(true);
+      this.required(".new-operator").classList.remove("new-operator--visible");
+      window.setTimeout(() => this.successor.hold(), 2050);
+    }
     if (cue === "harmony") {
       await wait(2450);
       this.stage.classList.add("stage--harmony", "stage--sacrificed");
@@ -295,43 +331,60 @@ export class Stage {
     }
   }
 
-  private async walk(destination: StagePoint): Promise<void> {
+  private async walk(destination: StagePoint, skippable = true): Promise<void> {
     const current: StagePoint = {
-      x: Number(this.character.dataset.x ?? 14),
-      y: Number(this.character.dataset.y ?? 2),
+      x: Number(this.character.dataset.x),
+      y: Number(this.character.dataset.y),
     };
     const distance = Math.hypot(
       destination.x - current.x,
-      (destination.y - current.y) * 1.65,
+      (destination.y - current.y) * 9 / 16,
     );
     if (distance < 0.5) {
       await wait(220);
       return;
     }
-    const duration = Math.min(4800, Math.max(1800, distance * 58));
-    this.character.classList.add(
-      destination.x >= current.x ? "character--right" : "character--left",
-    );
+    const duration = reducedMotion() ? 0 : Math.max(1250, distance * 74);
+    this.technician.walk(destination.x - current.x, duration);
     this.character.style.setProperty("--walk-duration", `${duration}ms`);
     this.character.style.setProperty(
       "--depth-scale",
-      String(Math.max(0.9, 1 - destination.y * 0.0065)),
+      String(Math.max(0.91, 1 - (destination.y - this.desk.y) * .005)),
     );
     this.character.style.left = `${destination.x}%`;
     this.character.style.bottom = `${destination.y}%`;
-    await wait(duration);
+    // Keep the staged goodbye intact; routine trips may be shortened.
+    if (duration && skippable) {
+      const skip = this.required<HTMLButtonElement>(".skip-walk");
+      skip.hidden = false;
+      skip.focus({ preventScroll: true });
+      await new Promise<void>(resolve => {
+        const timer = window.setTimeout(resolve, duration);
+        skip.onclick = () => {
+          window.clearTimeout(timer);
+          this.character.getAnimations?.().forEach(animation => animation.finish());
+          resolve();
+        };
+      });
+      skip.onclick = null;
+      skip.hidden = true;
+    } else if (duration) await wait(duration);
     this.character.dataset.x = String(destination.x);
     this.character.dataset.y = String(destination.y);
-    this.character.classList.remove("character--right", "character--left");
   }
 
-  private setDeskWorking(working: boolean): void {
-    this.character.classList.toggle("character--working", working);
-    if (working) {
-      this.character.style.bottom = "6.4%";
-      this.character.dataset.x = "14";
-      this.character.dataset.y = "6.4";
-    }
+  private get desk(): StagePoint {
+    return this.scene!.hotspots.find(stop => stop.id === "desk")!.walkTo;
+  }
+
+  private atDesk(): void {
+    this.technician.type();
+    this.character.style.setProperty("--walk-duration", "0ms");
+    this.character.style.setProperty("--depth-scale", "1");
+    this.character.style.left = this.desk.x + "%";
+    this.character.style.bottom = this.desk.y + "%";
+    this.character.dataset.x = String(this.desk.x);
+    this.character.dataset.y = String(this.desk.y);
   }
 
   private light(hotspot: Pick<Hotspot, "x" | "y" | "width" | "height">): void {
@@ -349,9 +402,17 @@ export class Stage {
   private renderChecklist(): void {
     if (!this.scene) return;
     this.checklist.replaceChildren(
-      ...this.scene.hotspots.map((hotspot) => {
+      ...this.scene.hotspots.map((hotspot, index) => {
         const item = document.createElement("li");
-        item.textContent = hotspot.label;
+        const link = document.createElement("button");
+        const destination = this.hotspotLayer.children[index] as HTMLButtonElement;
+        link.textContent = hotspot.label;
+        link.disabled = destination.disabled;
+        link.setAttribute("aria-label", (this.state.isComplete(hotspot.id) ? "Revisit " : "Visit ") + hotspot.label);
+        link.onclick = () => destination.click();
+        link.onfocus = link.onpointerenter = () => { if (!this.busy) this.light(hotspot); };
+        link.onblur = link.onpointerleave = () => { if (!this.busy) this.dark(); };
+        item.append(link);
         if (this.state.isComplete(hotspot.id)) item.className = "complete";
         return item;
       }),
@@ -363,8 +424,8 @@ export class Stage {
   }
 
   private setHotspotsDisabled(disabled: boolean): void {
-    this.hotspotLayer
-      .querySelectorAll<HTMLButtonElement>("button")
+    this.stage
+      .querySelectorAll<HTMLButtonElement>(".hotspot, .round-list button")
       .forEach((button) => (button.disabled = disabled));
   }
 
@@ -391,14 +452,10 @@ export class Stage {
           <div class="retirement-props" aria-hidden="true"><i class="party-cake"></i><i class="party-cups"></i></div>
           <div class="desk-night" aria-hidden="true"></div>
           <div class="cabinet-silence" aria-hidden="true"></div>
-          <div class="new-operator" aria-hidden="true"></div>
-          <div
-            class="character character--working"
-            data-x="14"
-            data-y="6.4"
-            style="--depth-scale: .987; bottom: 6.4%"
-            aria-label="The technician"
-          ><div class="character__sprite"></div></div>
+          <div class="players">
+            <div class="new-operator" aria-hidden="true"><div class="character__sprite"></div></div>
+            <div class="character" aria-label="The technician"><div class="character__sprite"></div></div>
+          </div>
           <div class="hotspots"></div>
           <div class="spotlight"></div>
           <div class="focus-layer">
@@ -406,6 +463,9 @@ export class Stage {
               <img class="closeup" alt="" />
               <button class="touch-point" hidden></button>
               <div class="machine-effects" aria-hidden="true">
+                <span class="timing-slot"></span>
+                <span class="timing-card"></span>
+                <span class="timing-knob"></span>
                 <i class="reel reel--1"></i>
                 <i class="reel reel--2"></i>
                 <i class="reel reel--3"></i>
@@ -422,8 +482,10 @@ export class Stage {
           </div>
           <img class="insert insert--tongue" src="/assets/station4/tongue.png" alt="Three file marks on a brass relay, repeated in a drawing beside an ear." />
           <img class="insert insert--module" src="/assets/station4/module.png" alt="A sealed replacement module in fitted foam." />
+          <div class="terminal" aria-live="polite" hidden></div>
           <div class="dialogue" aria-live="polite"></div>
           <div class="stage-hint"></div>
+          <button class="skip-walk" hidden>Skip walk ›</button>
           <aside class="round">
             <div class="round__title">MIDDAY ROUND</div>
             <ul class="round-list"></ul>

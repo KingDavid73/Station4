@@ -21,6 +21,17 @@ npm.cmd run build
 The contents of `dist/` are a standalone static web game. They can be hosted as
 a website or wrapped later with Tauri for Windows/macOS/Linux app packaging.
 
+## Playing
+
+Choose a location directly or from the round list. The list also lets you
+revisit a stop before the round ends. Routine walks can be skipped. Press
+Tab to move between buttons and Enter to activate one.
+
+On the terminal, open listings for details. At a cabinet, each part of the
+phonetic transcription plays its own mechanism. A glowing control on the
+machine and its matching dialogue action do the same thing. The first
+round ends with an optional listening exercise. No answer blocks progress.
+
 ## Structure
 
 - `src/engine/` — reusable stage, dialogue, choice-memory, movement, and audio
@@ -29,8 +40,11 @@ a website or wrapped later with Tauri for Windows/macOS/Linux app packaging.
 - `src/content/laterScenes.ts` — modern room, retirement, and epilogue
 - `src/content/voice.ts` — shared layout and authoring helpers
 - `src/engine/machines.ts` — machine names, approximate IPA, physical sound mapping
+- `src/engine/terminal.ts` — parts listings, calendar, and mail (art notes in `docs/terminal.md`)
+- `src/engine/staging.ts` — moving pieces registered to the original room painting
+- `src/engine/performer.ts` — cast poses, footsteps and registration (sheets and prompts in `docs/cast.md`)
 - `public/assets/station4/` — staged artwork
-- `public/audio/` — local CC0 sound palette and source record
+- `public/audio/` — local effects, generated cues, and source record
 
 Choices store interpretations of the technician's past. They do not gate or
 branch scene events. Each answer gets a several-line local response; selected
@@ -52,5 +66,5 @@ in `public/audio/SOURCES.md`. See `docs/ART-AND-SOUND.md` for asset provenance a
 the timing-panel generation prompt. Noto Serif is used directly for IPA.
 
 Run `npm.cmd test` and `npm.cmd run build` for content invariants and a production
-build. The ending is still a first draft; the synthesized voices and reused
-character sprites are intended for further art/audio direction, not realism.
+build. The cast uses stepped poses and a fixed stage camera; inspect the
+movement at game scale when adjusting the frame anchors.

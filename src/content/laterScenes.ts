@@ -1,28 +1,37 @@
 import type { Scene } from "../engine/types";
-import { aside, say, voice, choice, visit, image } from "./voice";
+import { aside, say, voice, choice, visit, image, recall } from "./voice";
 
 export const modernScene: Scene = {
   id: "modern", title: "STATION 7", subtitle: "DAY 9,999 · 2:15 PM", atmosphere: "modern",
   room: image("modern-room"), character: "absent", tableau: true,
   intro: [
-    aside("Elsewhere in the building, the same arrangement: a desk, three cabinets, shelves at the right."),
-    aside("No coffee rings. No loose screws. A fan makes a sound without syllables.", { duration: 4000 }),
+    aside("Two floors up, behind a door that closes by itself.", recall("modernization", {
+      quiet: "Two floors up, a telephone rings once. It’s possible to hear the person at the other end from the hall.",
+      "different work": "Two floors up, a password has expired. The desk has been waiting for somebody to change it since March.",
+      "more space": "Two floors up, a square of clean floor as big as the entire parts heap. The handles of the mop cart fit neatly under the desk.",
+    })),
+    aside("", { duration: 4000 }),
     aside("One small light changes. A technician comes in carrying a sealed box.", { cue: "operator-enter" }),
     { speaker: "TECHNICIAN", text: "Slot six. Revision D. Good.", insert:"module", action:"Listen at the casing" },
-    aside("The fan in the ceiling. A trolley going past in the hall.", {insert:"module", duration:3800}),
-    aside("A strip of foam has been cut to fit the handle exactly. Even the gloves have a place.", {insert:"module", action:"Exchange the module"}),
+    aside("The fan in the ceiling. A wheel squeaking on a cart out in the hall.", {insert:"module", duration:3800}),
+    aside("Even the gloves have a place.", {insert:"module", action:"Exchange the module", ...recall("modern_part", {
+      sealed: "He runs a gloved finger around the seam. A single weld, all the way round.",
+      identical: "He gets the two mixed up for a moment. He checks the stickers again.",
+      documented: "The instructions are three pictures. In the third, a hand closes the lid of the box.",
+    })}),
     aside("He draws out a module, slots in another, and scans the label on the box.", { sound: "clack", cue: "operator-work" }),
-    { speaker:"TECHNICIAN", text:"What went on the old one?" },
+    { speaker:"TECHNICIAN", text:"What failed?" },
     { speaker:"PHONE", text:"Six." },
-    { speaker:"TECHNICIAN", text:"No, I know which one. I mean, what went on it?" },
-    aside("A few keys click at the other end."),
+    { speaker:"TECHNICIAN", text:"I’ve got six here in my hand. What went inside it?", ...recall("new_system", {
+      quieter: "Yeah, six. They all sound the same to me. Can you tell what went?",
+      "self-diagnosing": "Got that. Can you open up the report? I want to know which bit went.",
+      "room-sized replacement": "I know. There’s half a room in there. Which bit?",
+    }) },
     { speaker:"PHONE", text:"That’s all I get too. Six." },
-    { speaker: "PHONE", text: "You're on the last legacy room Monday, aren't you?" },
-    { speaker: "TECHNICIAN", text: "Four. Assessment first, then isolate and label." },
-    { speaker: "PHONE", text: "Did you see his email? About the coat?" },
-    { speaker: "TECHNICIAN", text: "Yes. First time anybody’s told me where the light switch is." },
-    aside("He puts the old module in the box the new one came in. There is a prepaid label on the lid."),
-    aside("The light returns to white. He leaves. The fan is unchanged.", { duration: 5000, cue: "operator-leave" }),
+    { speaker: "PHONE", text: "You’ve got Four on Monday. Last of the old rooms. Did you get his email?" },
+    { speaker: "TECHNICIAN", text: "About the coat? Yeah. First time anybody’s told me where the light switch is." },
+    aside("He tucks the gloves back into their hollow and presses down the lid.", { action:"Leave the room" }),
+    aside("", { duration: 4200, cue: "operator-leave" }),
   ], hotspots: [], outro: [],
   ending: { title: "", text: "", nextLabel: "Friday · Day 10,000" },
 };
@@ -32,9 +41,11 @@ export const finalScene: Scene = {
   intro: [
     aside("A small cake. Three paper cups. The good coffee, in a flask from home."),
     say("They had sandwiches upstairs. I brought you the quiet bit."),
-    aside("The auction listing has ended. The last seller's reply is short: already stripped, sorry."),
-    say("All right. I thought that might be it."),
-    aside("He closes the browser. For once, he does not leave the search running."),
+    aside("The reply came in at a quarter past eight. He’s left it open all day.", {
+      terminal:"reply", message:"Sorry, already stripped. Is it the little spring you’re after?",
+    }),
+    say("It was, yes."),
+    aside("He closes the search. A second copy is open underneath. He closes that one too.", { action:"Make the rounds" }),
   ],
   hotspots: [
     visit("desk", "Retirement tea", [
@@ -61,11 +72,10 @@ export const finalScene: Scene = {
     ], {closeup:image("tea"),revisit:[say("Anybody mind if I have another corner?"), aside("He gives them plenty of time to object.")]}),
     visit("jerry", "Jerry", [
       voice("jerry"),
-      aside("Behind the transport, a timing contact of the same old pattern. It has worked less often than Mike's."),
+      aside("Behind the tape gate, a brass tongue just like Mike’s. It moves once each time a new tape starts."),
       say("I can’t get another. Yours would fit."),
-      aside("The little brass tongue that strikes the tape gate. He can see it move with every turn."),
       aside("Three strokes of a file. The middle one deeper than the others.", {insert:"tongue"}),
-      say("Same hand did both of you. See how she leaned on the second stroke?", {insert:"tongue"}),
+      say("Miss Vale. See how she leaned on the second stroke?", {insert:"tongue"}),
       say("You’d still get the last word in. Just over there."),
       say("Ellis would have called this—", { choices: [
         choice("—a sensible repair.", "sacrifice", "sensible",
@@ -82,9 +92,13 @@ export const finalScene: Scene = {
           say("You've done quite enough of it.")),
       ] }),
       say("Not yet. Finish what you're saying."), voice("jerry"),
-    ]),
+    ], { revisit: [voice("jerry"), say("I can spare another minute.")] }),
     visit("mike", "Mike", [
-      voice("mike"), aside("The contact closes, but softly. He can feel the little hesitation even with the door shut."),
+      voice("mike"), aside("He feels the hesitation through the door.", recall("daily_failure", {
+        late: "Seven milliseconds now. He’s had to move the little flag to the very end of the scale.",
+        tired: "The old spring barely lifts its own weight. He rubs the stiffness out of his fingers.",
+        habitual: "Six o’clock again, according to the fault log. On Monday there’ll be nobody here at six to write it down.",
+      })),
       say("I thought I'd have seen it by now.", { recollection: { key: "green_circle", versions: {
         "a promised result": "Ten thousand days. I thought I'd have seen Ellis's green circle by now.",
         "an end to the question": "Ten thousand days. Still painting around that question mark.",
@@ -92,7 +106,7 @@ export const finalScene: Scene = {
       } } }),
       say("Perhaps I was listening for—", { choices: [
         choice("—their approval.", "masters", "approval",
-          say("A green light from men who'd already gone home."),
+          say("I’d have liked to see Miss Vale put a tick beside my name."),
           aside("His reflection darkens the circular window. He moves his head aside."),
           say("Ellis would have told me to go home too.")),
         choice("—what they heard.", "masters", "their music",
@@ -104,11 +118,16 @@ export const finalScene: Scene = {
           aside("A replacement bracket bears his initials, nearly lost beneath the old maker's plate."),
           say("That's all right. Doesn't need sorting out.")),
       ] }),
-      say("I'll set the delay for the room after it cools. That's when you nearly agree."),
-      aside("He writes the new setting beneath the old one. No line is crossed out."),
-    ]),
+      aside("At the bottom of the drawing, a little arch of wire runs around the tape bank. Beside it, in Miss Vale’s hand, FOR TWO."),
+      say("They even worked out how long to leave for the one that’s missing."),
+      say("I’ll set you for four in the morning. Coldest the room gets."),
+    ], { revisit: [voice("mike"), aside("He traces the little arch with his finger.")] }),
     visit("linda", "Linda", [
-      voice("linda"), say("You've been very patient."),
+      voice("linda"), say("You've been very patient.", recall("reliable", {
+        unchanging: "You know, I did the sums. After all that, you’re within half a degree of where you started.",
+        "familiar change": "I can tell when they’ve changed the filters upstairs by how long you take to let that breath out.",
+        "reachable failure": "I’ll miss those four screws. All the same size. God bless you.",
+      })),
       say("What I'll miss is—", { choices: [
         choice("—knowing the weather.", "goodbye", "weather",
           say("Without a window. Without opening my phone."),
@@ -123,10 +142,14 @@ export const finalScene: Scene = {
           aside("He closes the latch without looking. His fingers know when it has caught."),
           say("I'll have to find them something else.")),
       ] }),
-      say("The others need you tonight. After that, you can rest."),
-    ]),
+      say("Keep an eye on Mike for me tonight."),
+    ], { revisit: [voice("linda"), aside("The corner of the envelope lifts. He sets the flask back on it.")] }),
     visit("parts", "Old work", [
-      aside("The heap has been sorted into KEEP, ARCHIVE, and two boxes without labels."),
+      aside("The heap has been sorted into KEEP, ARCHIVE, and two boxes without labels.", recall("parts_pile", {
+        "an inheritance": "In a box marked GOOD, he finds a smaller box marked BETTER. He leaves them nested.",
+        "unfinished work": "Beside the fourth drawing he pencils in the curve of the spring. There’s just room for it.",
+        "a memory": "He tries his mug in the ring on the work order. Ellis’s cup was a little wider.",
+      })),
       say("I'm taking—", { choices: [
         choice("—the notebook.", "keepsake", "notebook",
           say("They've got a copy. All the useful pages."),
@@ -143,27 +166,43 @@ export const finalScene: Scene = {
       ] }),
       aside("On the boxes he writes dates, part numbers, the names of people to ask. Then he draws a line through Ellis's phone number."),
       say("Sorry. Should have done that years ago."),
-    ]),
+    ], { revisit: [aside("He has packed the tape dispenser. He folds the last four flaps over one another.")] }),
   ],
   outro: [
     say("Right. One last job.", {action:"Walk over to Jerry"}),
-    aside("His fingers find the latch.", {cue:"approach",action:"Wait for the tape to finish"}),
+    aside("His fingers find the latch.", {cue:"approach",action:"Wait for the tape to finish", ...recall("sacrifice", {
+      sensible: "He checks the distance between the screw holes. Once. Twice.",
+      borrowing: "A little hook inside the door holds a pad of loan slips. He closes the cover over it.",
+      "making do": "His thumb fits the hollow in the latch exactly.",
+    })}),
     voice("jerry"),
     aside("The tape finishes its cycle. He cuts the power. The reels stop.", { cue: "sacrifice", sound: "click", action:"Carry the contact to Mike" }),
-    aside("The contact comes out of Jerry and goes into Mike. Four screws, two leads. He sets the delay for the cooler room.", { sound: "clank", cue:"transfer", action:"Close the door" }),
+    aside("Jerry’s contact slips into place. He fits the little wire bridge and sets the delay for four.", { sound: "clank", cue:"transfer", action:"Close the door" }),
     voice("mike"), voice("linda"),
-    aside("Jerry's dark window leaves a space between the other two."),
-    say("There. Keep one another company."),
+    aside("In the gap he can hear himself breathing."),
+    say("There. Keep one another company.", recall("goodbye", {
+      weather: "If it rains, Linda, close up a little for him.",
+      company: "I’ve told Mike all my stories. You can tell him yours.",
+      hands: "That’s it, Linda. Hands off. I promise.",
+    })),
     say("And thank you. All of you.", {action:"Collect your things"}),
-    aside("He sits down once more.", {cue:"return"}),
+    aside("He goes back to the desk.", {cue:"return", ...recall("last_day", {
+      different: "At the desk he takes out his phone and turns off the weekday alarm. The room sounds exactly the same.",
+      finished: "He crosses the last job off his list. Underneath it, on the same line, he writes MILK.",
+      ordinary: "He sets the mug upside down on its usual square of cloth, as he does every Friday.",
+    })}),
     say("I nearly forgot.", {recollection:{key:"keepsake",versions:{
       notebook:"I’ll leave the loose sheets. He’ll want the one with the chair.",
       spacer:"You can have the door back on Monday. I’m keeping the little bit of wood.",
       mug:"Handle first. There’s a good bit of life in you yet."
     }}}),
-    aside("Under the coffee ring on the last page, he writes his name beside Ellis’s.", {action:"Switch off the desk lamp"}),
+    aside("He signs the last page.", {action:"Switch off the desk lamp", ...recall("masters", {
+      approval: "He takes what’s left of Ellis’s green pencil and puts a tick beside Miss Vale’s name.",
+      "their music": "At the foot of the drawing he adds a small rest, the length of Jerry’s name.",
+      "his own work": "Under the coffee ring on the last page, he writes his name beside Ellis’s.",
+    })}),
     aside("He takes his coat.", { cue: "leave", duration:3200 }),
-    aside("The door catches. His hand comes back once to pull it properly shut.", { sound: "click", duration: 4000 }),
+    aside("The door catches. His hand comes back once to pull it properly shut.", { sound: "door", duration: 4000 }),
   ],
 };
 
@@ -185,7 +224,7 @@ export const morningScene: Scene = {
     aside("He lifts the chair to straighten it. All four feet settle into little dents in the floor."),
     aside("He sits there to finish the form.", {action:"Listen from the desk"}),
     aside("", {duration:4100}),
-    aside("At the door he stops, remembers, and gives it a pull.", { sound:"click",duration:4000 }),
+    aside("At the door he stops, remembers, and gives it a pull.", { sound:"door",duration:4000 }),
   ], hotspots: [], outro: [],
   ending: { title: "STATION 4", text: "", nextLabel: "" },
 };

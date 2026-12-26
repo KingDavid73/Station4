@@ -1,4 +1,5 @@
-import { machines } from "./machines";
+import { machines, type MachineId } from "./machines";
+import type { Terminal } from "./terminal";
 import type { Choice, Line } from "./types";
 import type { StageAudio } from "./audio";
 import type { StoryState } from "./state";
@@ -11,14 +12,59 @@ export class Dialogue {
     private readonly state: StoryState,
     private readonly onCue: (cue: NonNullable<Line["cue"]>) => Promise<void>,
     private readonly marker: HTMLButtonElement,
+    private readonly terminal: Terminal,
   ) {}
 
   async play(lines: Line[]): Promise<void> {
     this.root.classList.add("dialogue--visible");
     await this.sequence(lines);
+    this.terminal.close();
     this.root.classList.remove("dialogue--visible");
     this.root.replaceChildren();
     this.root.removeAttribute("data-insert");
+  }
+
+  async listeningLesson(): Promise<void> {
+    const tryIt = { text: "Listen with his back turned" };
+    const finish = { text: "Put the sheet away" };
+    this.root.classList.add("dialogue--visible");
+    try {
+      const start = await this.show({
+        text: "He sets the old fitting sheet beside the keyboard. Ellis used to stand just behind his chair, pencil poised.",
+        aside: true, choices: [tryIt, finish],
+      });
+      if (start !== tryIt) return;
+      this.root.classList.add("listening");
+      const ids: MachineId[] = ["jerry", "mike", "linda"];
+      const remaining = [...ids];
+      const clues = {
+        jerry: "The little high note when the tape finds its place.",
+        mike: "That hard stop. The spring coming home.",
+        linda: "There’s a breath left in the valve after the fan lets up.",
+      };
+      const replay = { text: "Listen again" };
+      const names = ids.map(id => ({ text: machines[id].name }));
+      while (remaining.length) {
+        const [id] = remaining.splice(Math.floor(Math.random() * remaining.length), 1);
+        const machine = machines[id];
+        this.audio.focus(id);
+        let answer: Choice | undefined;
+        do {
+          this.audio.voice(id);
+          answer = await this.show({ speaker: "SHOP COPY  ·  WHO’S AT WORK?",
+            text: machine.ipa, choices: [...names, replay, finish] });
+        } while (answer === replay);
+        if (answer === finish) return;
+        const lead = answer?.text === machine.name ? machine.name + "." : "Wait. That’s " + machine.name + ".";
+        await this.show({ speaker: "TECHNICIAN", text: lead + " " + clues[id], action: "Hear the parts" });
+        await this.show({ speaker: machine.name.toUpperCase(), text: machine.ipa, voice: id,
+          action: remaining.length ? "Another" : "Put the sheet away" });
+      }
+    } finally {
+      this.audio.focus();
+      this.root.classList.remove("dialogue--visible", "listening");
+      this.root.replaceChildren();
+    }
   }
 
   private async sequence(lines: Line[]): Promise<void> {
@@ -41,8 +87,10 @@ export class Dialogue {
     else this.root.removeAttribute("data-insert");
     if (line.sound) this.audio.play(line.sound);
 
-
     this.root.replaceChildren();
+    this.root.scrollTop = 0;
+    this.terminal.show(line, this.state.snapshot.memories.search_language,
+      () => this.root.querySelector<HTMLButtonElement>(".dialogue__next")?.click());
     if (line.speaker) {
       const speaker = document.createElement("div");
       speaker.className = "dialogue__speaker";
@@ -52,6 +100,7 @@ export class Dialogue {
     const text = document.createElement("p");
     text.className = line.aside ? "dialogue__text dialogue__text--aside" : "dialogue__text";
     text.textContent = lineText(line, this.state.snapshot.memories);
+    if (line.text.startsWith("[")) text.classList.add("dialogue__text--phonetic");
     const id = line.voice;
     let listen = () => {};
     if (id) {
@@ -104,7 +153,11 @@ export class Dialogue {
           this.marker.onclick = () => next.click();
         }
         next.addEventListener("click", () => {
-          if (!id && !line.insert && !this.audio.silent) this.audio.play("click", 0.1);
+          if (line.mechanism) {
+            this.marker.parentElement!.dataset.mechanism = line.mechanism;
+            if (line.mechanism === "delay") this.audio.voice("mike", 1);
+            if (line.mechanism === "seat") this.audio.play("clack");
+          } else if (!id && !line.insert && !this.audio.silent) this.audio.play("click", 0.1);
           resolve(undefined);
         }, { once: true });
         actions.append(next);
@@ -116,7 +169,7 @@ export class Dialogue {
         actions.append(replay);
       }
       this.root.append(actions);
-      actions.querySelector<HTMLElement>("button")?.focus();
+      actions.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     });
   }
 

@@ -23,6 +23,56 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe("machine score", () => {
+  it("plays five contact strikes and no motor for the seller’s recording", async () => {
+    const audio = new StageAudio();
+    audio.startAmbience(); await Promise.resolve();
+    const before = nodes.length;
+    audio.relayClip();
+    const clip = nodes.slice(before);
+    expect(clip.filter(n => n.type === "noise")).toHaveLength(5);
+    expect(clip.filter(n => n.type === "oscillator")).toHaveLength(0);
+  });
+  it("focus cancels pending phrases and excludes other voices on the next turn", async () => {
+    const audio = new StageAudio(); audio.startAmbience(); await Promise.resolve();
+    audio.focus("mike"); audio.voice("mike");
+    const cancellations = nodes.filter(n => n.node.gain.cancelScheduledValues.mock.calls.length);
+    expect(cancellations.length).toBeGreaterThan(0);
+    expect(cancellations.every(n => n.node.gain.value === 0)).toBe(true);
+    const before = nodes.length; vi.advanceTimersByTime(6400);
+    const turn = nodes.slice(before);
+    expect(turn.filter(n => n.type === "noise")).toHaveLength(1); // room air
+    expect(turn.filter(n => n.type === "oscillator")).toHaveLength(3); // transformer bed
+  });
+  it("reserves the last chord of the repair for four o’clock", async () => {
+    const audio = new StageAudio(); audio.startAmbience(); await Promise.resolve();
+    const resolution = () => nodes.filter(n => n.type === "oscillator")
+      .flatMap(n => n.node.frequency.setValueAtTime.mock.calls)
+      .filter(([,t]) => Math.abs(t - 4.84) < .001)
+      .map(([hz]) => hz);
+    audio.almost();
+    expect(resolution()).toEqual([]);
+    audio.setAtmosphere("harmony");
+    expect(resolution()).toEqual(expect.arrayContaining([220,330,440]));
+  });
+  it("rotates contact throws and leaves only the latch playable after shutdown", () => {
+    const sounds: Sample[] = [];
+    class Sample {
+      constructor(readonly path: string) { sounds.push(this); }
+      pause = vi.fn();
+      play = vi.fn().mockResolvedValue(undefined);
+      addEventListener = vi.fn();
+    }
+    vi.stubGlobal("Audio", Sample);
+    const audio = new StageAudio();
+    audio.play("clack"); audio.play("clack"); audio.play("clack");
+    expect(new Set(sounds.map(s => s.path)).size).toBe(3);
+    expect(sounds[1].pause).toHaveBeenCalledOnce();
+    audio.setAtmosphere("silent");
+    expect(sounds[2].pause).not.toHaveBeenCalled();
+    audio.play("clack"); audio.play("steam"); audio.play("door");
+    expect(sounds).toHaveLength(4);
+    expect(sounds[3].path).toBe("/audio/door.mp3");
+  });
   it("actually omits Mike's contact and restores it on repair", async () => {
     const audio = new StageAudio(); audio.setAtmosphere("old", true);
     audio.startAmbience(); await Promise.resolve();

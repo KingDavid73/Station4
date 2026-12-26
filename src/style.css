@@ -153,72 +153,36 @@ body {
 }
 .spotlight--on { opacity: 1; }
 
-.character {
+.character, .new-operator {
   position: absolute;
   z-index: 5;
-  left: 14%;
-  bottom: 2%;
-  width: clamp(140px, 13.8vw, 217px);
-  aspect-ratio: 5 / 8;
-  transform: translate(var(--pose-offset-x, 0), var(--pose-offset-y, 0)) scale(var(--depth-scale, .964));
+  width: 21.2%;
+  aspect-ratio: 1;
+  transform: translateX(-50%) scale(var(--depth-scale, 1));
   transform-origin: 50% 100%;
   transition:
-    left var(--walk-duration, 2.4s) linear,
-    bottom var(--walk-duration, 2.4s) cubic-bezier(.45, .05, .55, .95),
-    transform var(--walk-duration, 2.4s) linear;
+    left var(--walk-duration, 0ms) linear,
+    bottom var(--walk-duration, 0ms) cubic-bezier(.45, .05, .55, .95),
+    transform var(--walk-duration, 0ms) linear;
   pointer-events: none;
 }
 .character__sprite {
   position: absolute;
   inset: 0;
-  background: url("/assets/station4/technician-idle.png") center bottom / auto 76% no-repeat;
-  filter: saturate(.65) brightness(.92) drop-shadow(0 8px 5px #000);
-}
-.character--right .character__sprite,
-.character--left .character__sprite {
-  background-image: url("/assets/station4/technician-walk-v3.png");
-  background-size: 400% 100%;
   background-repeat: no-repeat;
-  animation: walk-cycle .92s steps(1) infinite;
+  filter: saturate(.68) brightness(.9);
 }
-.character--left .character__sprite { transform: scaleX(-1); }
-.character--working .character__sprite {
-  background-image: url("/assets/station4/technician-desk-v2.png");
-  background-size: 400% 100%;
-  background-repeat: no-repeat;
-  transform: scaleX(-1);
-  animation: desk-work 4.8s steps(1) infinite;
+.character::before, .new-operator::before {
+  content: "";
+  position: absolute;
+  inset: 96% 23% -4%;
+  background: radial-gradient(ellipse, #000c 0%, #0007 28%, transparent 70%);
 }
-.character--working { transition-duration: 0s; }
-.character--machine-working .character__sprite {
-  background-image: url("/assets/station4/technician-machine-work.png");
-  background-size: 400% 100%;
-  background-repeat: no-repeat;
-  animation: machine-work .88s steps(1) infinite;
+.character[data-pose="technician-desk-v2"] .character__sprite {
+  filter: saturate(.7) brightness(1.02);
 }
-.character--machine-working {
-  /* The rear-facing sheet is centered more generously than the walking sheet. */
-  --pose-offset-x: -28%;
-  --pose-offset-y: -8%;
-  transition-duration: 0s;
-}
-@keyframes walk-cycle {
-  0% { background-position: 0 0; }
-  25% { background-position: 33.333% 0; }
-  50% { background-position: 66.666% 0; }
-  75% { background-position: 100% 0; }
-}
-@keyframes desk-work {
-  0%, 24% { background-position: 0 0; }
-  25%, 49% { background-position: 33.333% 0; }
-  50%, 74% { background-position: 66.666% 0; }
-  75%, 100% { background-position: 100% 0; }
-}
-@keyframes machine-work {
-  0% { background-position: 0 0; }
-  25% { background-position: 33.333% 0; }
-  50% { background-position: 66.666% 0; }
-  75% { background-position: 100% 0; }
+.character[data-pose="technician-departure"] .character__sprite {
+  filter: saturate(.65) brightness(.82);
 }
 
 .focus-layer {
@@ -539,20 +503,13 @@ body {
 .stage--departed .desk-night { opacity: 1; }
 .stage--shutdown .room { filter: brightness(.18) saturate(.25); transition: filter 4s; }
 .stage--shutdown .retirement-props { opacity: .15; transition: opacity 4s; }
-.new-operator { position: absolute; z-index: 5; left: 40%; bottom: 5%; width: 24%; aspect-ratio: 1; background: url("/assets/station4/modern-operator.png") 0 0 / 400% 400% no-repeat; opacity: 0; transition: opacity 1.5s; pointer-events: none; filter: brightness(.65) saturate(.6); }
-.new-operator--visible { opacity: 1; }
-.stage--modern .new-operator { filter: brightness(.93) saturate(.5); }
-.new-operator--working { background-position-y: 100%; animation: operator-work 3s steps(1) infinite; }
-@keyframes operator-work { 0%, 100% { background-position-x: 33.333%; } 50% { background-position-x: 66.666%; } }
 .ending--quiet { background: linear-gradient(transparent 65%, #050605c9); align-content: end; padding-bottom: 3%; }
 .stage--shutdown .ending--quiet { background: #000; align-content: center; transition: opacity 4s; }
 .stage { container-type: inline-size; }
-.stage .character { width: 16.4%; }
 .stage .room { filter: saturate(.78) brightness(.94) contrast(1.02); }
 .stage--modern .room { filter: saturate(.48) brightness(.99); }
 .stage--departed .room { filter: brightness(.55) saturate(.5); }
 .stage--shutdown .room { filter: brightness(.12); }
-.stage--shutdown .new-operator { opacity: 0; transition-duration: 4s; }
 .stage .room { transition: filter 2s; }
 .stage .round { pointer-events: none; background: linear-gradient(90deg, transparent, #050603d9); border: none; color: #bdb5a4; }
 .stage .round li.complete { color: #909584; }
@@ -580,9 +537,7 @@ body {
 .stage--modern:has(.new-operator--visible:not(.new-operator--working)) .room-fault {
   opacity: .9; left: 47.95%; top: 28.7%; width: .55%; background: #ffbb49; border: none;
 }
-.stage[data-scene="day-one"] .new-operator { left: 54%; }
 .stage--tableau .dialogue { width: min(47%,620px); }
-.stage--tableau .new-operator { bottom: 13%; }
 .insert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:8; opacity:0; pointer-events:none; transition:opacity .4s; }
 .stage:has([data-insert="tongue"]) .insert--tongue,
 .stage:has([data-insert="module"]) .insert--module { opacity:1; }
@@ -606,6 +561,5 @@ body {
   .stage { aspect-ratio: 16 / 9; overflow: visible; margin-bottom: 360px; }
   .dialogue { width: 93%; top: 100%; bottom: auto; max-height: 340px; }
   .dialogue__text { font-size: 18px; }
-  .character { width: 16.4%; }
   .focus-layer--panel .focus-frame { width: 96%; transform: none; }
 }

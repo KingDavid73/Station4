@@ -30,6 +30,21 @@ describe("complete stage play", () => {
       if (line.voice) expect([machines[line.voice].ipa, machines.mike.broken]).toContain(line.text);
     }
   });
+  it("gives each remembered choice a later echo on every visit order", () => {
+    // Only count later scenes and the current outro, never another freely ordered stop.
+    scenes.forEach((scene, index) => {
+      const later = flatten([...scene.outro, ...scenes.slice(index + 1).flatMap(s =>
+        [...s.intro, ...s.hotspots.flatMap(h => h.lines), ...s.outro])]);
+      for (const h of scene.hotspots) for (const line of flatten(h.lines)) {
+        for (const {memory} of line.choices ?? []) {
+          if (!memory) continue;
+          const match = later.some(l => l.recollection?.key === memory.key &&
+            l.recollection.versions[memory.value]);
+          expect(match, memory.key + ": " + memory.value).toBe(true);
+        }
+      }
+    });
+  });
   it("has all referenced artwork locally", () => {
     for (const scene of scenes) {
       if (scene.room) expect(existsSync(`public${scene.room}`)).toBe(true);

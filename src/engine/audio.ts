@@ -2,15 +2,19 @@ import type { SoundId } from "./types";
 import { machines, type MachineId } from "./machines";
 
 const paths: Record<SoundId, string> = {
-  beep: "/audio/beep.mp3", clack: "/audio/clack.mp3", clank: "/audio/clank.mp3",
+  door: "/audio/door.mp3", beep: "/audio/beep.mp3", clack: "/audio/contact-1.wav", clank: "/audio/clank.mp3",
   click: "/audio/click.mp3", steam: "/audio/steam.mp3", ticker: "/audio/ticker.mp3",
 };
 type Atmosphere = "old" | "modern" | "harmony" | "silent";
+const cycleSeconds = 6.4;
+const contactFiles = [paths.clack, "/audio/contact-2.wav", "/audio/contact-3.wav"];
 
 /** Original procedural score: the music belongs to the machinery. */
 export class StageAudio {
   #muted = false;
-  #active = new Set<HTMLAudioElement>();
+  #active = new Map<SoundId, HTMLAudioElement>();
+  #contact = 0;
+  #measure = 0;
   #context?: AudioContext;
   #master?: GainNode;
   #noise?: AudioBuffer;
@@ -29,6 +33,7 @@ export class StageAudio {
   get muted(): boolean { return this.#muted; }
 
   startAmbience(): void {
+    if (typeof AudioContext === "undefined") return;
     if (!this.#context) {
       this.#context = new AudioContext();
       this.#master = this.#context.createGain();
@@ -42,10 +47,14 @@ export class StageAudio {
         data[i] = (seed / 2147483647 * 2 - 1) * .45;
       }
     }
-    void this.#context.resume().then(() => this.cycle()).catch(() => undefined);
-    if (!this.#timer) {
-      this.#timer = window.setInterval(() => this.cycle(), 6400);
-    }
+    void this.#context.resume().then(() => {
+      if (!this.#timer && !this.silent) this.beginCycle();
+    }).catch(() => undefined);
+  }
+
+  private beginCycle(): void {
+    this.cycle();
+    this.#timer = window.setInterval(() => this.cycle(), cycleSeconds * 1000);
   }
 
   setAtmosphere(mode: Atmosphere, fault = false): void {
@@ -53,15 +62,24 @@ export class StageAudio {
       gain.gain.cancelScheduledValues(this.#context.currentTime);
       gain.gain.setTargetAtTime(0, this.#context.currentTime, .06);
     }
-    this.#mode = mode; this.#fault = fault; this.#focus = undefined;
-    if (mode === "old") this.#sacrificed = false;
-    if (this.#timer) {
-      window.clearInterval(this.#timer);
-      this.cycle();
-      this.#timer = window.setInterval(() => this.cycle(), 6400);
+    for (const [id, source] of this.#active) {
+      // The final isolator may still be settling when the mains go off.
+      if (mode === "silent" && id === "clack") continue;
+      source.pause();
+      this.#active.delete(id);
     }
+    this.#mode = mode; this.#fault = fault; this.#focus = undefined;
+    this.#measure = 0;
+    this.#listeningUntil = 0;
+    this.#sacrificed = mode === "harmony";
+    window.clearInterval(this.#timer);
+    this.#timer = undefined;
+    if (this.#context?.state === "running" && !this.silent) this.beginCycle();
   }
-  focus(id?: MachineId): void { this.#focus = id; }
+  focus(id?: MachineId): void {
+    if (id) this.hushParts();
+    this.#focus = id;
+  }
   repair(): void { this.#fault = false; }
   sacrifice(): void {
     this.#sacrificed = true;
@@ -87,11 +105,22 @@ export class StageAudio {
   // The three pitches come from the transformer, fan and tape index.
   private chord(resolved: boolean): void {
     if (!this.#context) return;
-    const t = this.#context.currentTime + .1;
+    const t = this.#context.currentTime + .04;
+    // Eight pulses per revolution. The empty fourth pulse leaves room for the
+    // missing transport. On alternate turns only the lower resonances answer.
     for (const [beat, pitch, pan] of [[0,220,0],[1,330,.45],[2,440,-.35],[4,660,.45],[5,880,0],[6,440,0]]) {
       if (!resolved && beat === 6) break;
-      this.tone(t + beat * .76, 1.5, pitch, pitch, .037, pan, "sine");
-      this.tone(t + beat * .76, .4, pitch * 2, pitch * 2, .007, pan, "triangle");
+      const start = t + beat * (cycleSeconds / 8);
+      const echo = resolved && this.#measure % 2 === 1;
+      if (echo && (beat === 1 || beat === 5)) continue;
+      const note = echo ? pitch / 2 : pitch;
+      const strength = echo ? .031 : .045;
+      this.tone(start, 1.58, note, note, strength, pan, "sine");
+      this.tone(start, .42, note * 2.012, note * 2, .008, pan, "triangle");
+      if (beat === 6) {
+        this.tone(start, 1.56, 220, 220, .028, 0, "sine");
+        this.tone(start, 1.56, 330, 330, .023, .45, "sine");
+      }
     }
   }
 
@@ -100,27 +129,46 @@ export class StageAudio {
     if (!ctx || ctx.state !== "running" || this.#mode === "silent") return;
     const t = ctx.currentTime + .04;
     if (this.#mode === "modern") {
-      this.tone(t, 6.3, 82.4, 82.4, .008, 0, "sine");
-      this.air(t, 6.3, 1600, .012, 0);
+      this.tone(t, 7.4, 164.8, 164.8, .007, 0, "sine");
+      this.air(t, 7.4, 1600, .027, 0);
       return;
     }
     const harmony = this.#mode === "harmony";
     if (harmony) this.chord(true);
+    this.#measure++;
     if (t > this.#listeningUntil && !this.#focus) {
-    if (!this.#sacrificed) this.phrase("jerry", t, .38);
-    this.phrase("mike", t + (harmony ? 0 : .24), .36);
-    this.phrase("linda", t + (harmony ? 0 : .53), .34);
+      if (!this.#sacrificed) this.phrase("jerry", t, .38);
+      this.phrase("mike", t + (harmony ? 0 : .24), .36);
+      this.phrase("linda", t + (harmony ? 0 : .53), .34);
     }
-    this.air(t, 6.2, 220, .018, .55);
-    this.tone(t, 6.2, 55, 55, harmony ? .022 : .013, -.2, "sine");
-    this.tone(t, 6.2, 82.4, 82.4, harmony ? .018 : .008, .2, "sine");
-    if (harmony) this.tone(t, 6.2, 110, 110, .01, 0, "sine");
+    this.air(t, 7.4, 440, .042, .55);
+    this.tone(t, 7.4, 55, 55, harmony ? .022 : .013, -.2, "sine");
+    this.tone(t, 7.4, 82.5, 82.5, harmony ? .018 : .008, .2, "sine");
+    // A slow beating against the transformer disappears with Jerry's motor.
+    this.tone(t, 7.4, 110, 110, .012, 0, "sine");
+    if (!this.#sacrificed && !this.#focus) {
+      this.#ambientParts.add(this.tone(t, 7.4, 110.8, 110.3, .009, -.55, "triangle"));
+    }
+  }
+
+  // The shaky auction clip is Mike’s contact chattering in isolation.
+  relayClip(): void {
+    const ctx = this.#context;
+    if (!ctx || this.silent) return;
+    this.hushParts();
+    this.#listeningUntil = ctx.currentTime + 1.4;
+    this.#recordSolo = true;
+    for (const offset of [0, .116, .63, .75, .87]) {
+      this.phrase("mike", ctx.currentTime + .03 + offset, .76, 2);
+    }
+    this.#recordSolo = false;
   }
 
   voice(id: MachineId, part?: number): void {
     const ctx = this.#context;
     if (!ctx || this.#mode === "silent" || (id === "jerry" && this.#sacrificed)) return;
     this.hushParts();
+    this.#active.get("steam")?.pause();
     this.#listeningUntil = ctx.currentTime + 1.6;
     this.#recordSolo = true;
     this.phrase(id, ctx.currentTime + .03, .95, part);
@@ -167,9 +215,9 @@ export class StageAudio {
       if (hear(1)) this.tone(at(1),.46,165,165,.067*a,p,"triangle");
       if (hear(2)) {
         this.tone(at(2),.06,330,140,.069*a,p,"triangle");
-        this.air(at(2),.04,3400,.22*a,p);
-        this.air(at(2)+.045,.34,520,.2*a,p);
-        this.air(at(2)+.045,.34,1500,.09*a,p);
+        this.air(at(2),.04,3400,.14*a,p);
+        this.air(at(2)+.045,.34,520,.15*a,p);
+        this.air(at(2)+.045,.34,1500,.065*a,p);
       }
     }
   }
@@ -178,9 +226,14 @@ export class StageAudio {
     const ctx = this.#context!;
     const gain = ctx.createGain();
     const panner = ctx.createStereoPanner(); panner.pan.value = pan;
+    // A future attack can be cancelled before it starts. Never let that
+    // expose Web Audio's default unity gain underneath the automation.
+    gain.gain.value = 0;
     gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(volume, t + Math.min(.08, duration * .2));
-    gain.gain.setValueAtTime(volume, t + duration * .65);
+    // Crossfade sustained room tones over one second at the cycle boundary.
+    const bed = duration > cycleSeconds;
+    gain.gain.linearRampToValueAtTime(volume, t + (bed ? duration - cycleSeconds : Math.min(.08, duration * .2)));
+    gain.gain.setValueAtTime(volume, t + (bed ? cycleSeconds : duration * .65));
     gain.gain.linearRampToValueAtTime(0, t + duration);
     gain.connect(panner); panner.connect(this.#master!);
     this.#envelopes.add(gain);
@@ -190,15 +243,17 @@ export class StageAudio {
     return gain;
   }
 
-  private tone(t: number, d: number, from: number, to: number, volume: number, pan: number, type: OscillatorType): void {
+  private tone(t: number, d: number, from: number, to: number, volume: number, pan: number, type: OscillatorType): GainNode {
     const ctx = this.#context!;
     const osc = ctx.createOscillator(); osc.type = type;
     osc.frequency.setValueAtTime(from, t);
     osc.frequency.exponentialRampToValueAtTime(to, t + d);
     const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 1100;
-    osc.connect(filter); filter.connect(this.envelope(t, d, volume, pan));
+    const out = this.envelope(t, d, volume, pan);
+    osc.connect(filter); filter.connect(out);
     osc.onended = () => { osc.disconnect(); filter.disconnect(); };
     osc.start(t); osc.stop(t + d);
+    return out;
   }
 
   private air(t: number, d: number, frequency: number, volume: number, pan: number): void {
@@ -211,17 +266,24 @@ export class StageAudio {
   }
 
   play(id: SoundId, volume = .28): void {
-    if (this.#muted) return;
-    const audio = new Audio(paths[id]); audio.volume = volume;
-    this.#active.add(audio);
-    audio.addEventListener("ended", () => this.#active.delete(audio), { once: true });
-    void audio.play().catch(() => this.#active.delete(audio));
+    if (this.#muted || (this.silent && id !== "door")) return;
+    this.#active.get(id)?.pause();
+    const path = id === "clack" ? contactFiles[this.#contact++ % contactFiles.length] : paths[id];
+    const audio = new Audio(path);
+    const trim = {click: .39, clack: 1.1, clank: .51, steam: .84, ticker: .3, beep: .25, door: 1.18};
+    audio.volume = Math.min(1, volume * trim[id]);
+    this.#active.set(id, audio);
+    const release = () => {
+      if (this.#active.get(id) === audio) this.#active.delete(id);
+    };
+    audio.addEventListener("ended", release, { once: true });
+    void audio.play().catch(release);
   }
 
   toggleMute(): boolean {
     this.#muted = !this.#muted;
     if (this.#master && this.#context) this.#master.gain.setTargetAtTime(this.#muted ? 0 : .65, this.#context.currentTime, .08);
-    for (const audio of this.#active) audio.muted = this.#muted;
+    for (const audio of this.#active.values()) audio.muted = this.#muted;
     return this.#muted;
   }
 }

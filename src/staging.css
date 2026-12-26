@@ -1,0 +1,198 @@
+/* A cropped set can move during the unoccupied interlude without moving the
+   text, spotlights, or the walkable plane. */
+.room-crop, .room-set, .room-works, .room-afterglow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.room-crop {
+  z-index: 1;
+  overflow: hidden;
+  --exposure: brightness(1.17) saturate(.86);
+}
+.stage[data-scene="red-square"] .room-crop { --exposure: brightness(1.08) saturate(.68); }
+.stage[data-scene="retirement"] .room-crop { --exposure: brightness(1.22) saturate(1.06); }
+.stage[data-scene="day-one"] .room-crop { --exposure: brightness(1.24) saturate(.59); }
+.stage.stage--departed .room-crop { --exposure: brightness(.66) saturate(.6); }
+.stage.stage--shutdown .room-crop { --exposure: brightness(.09) saturate(.25); }
+.stage:not(.stage--modern) .room, .works-reel {
+  filter: var(--exposure);
+  transition: filter 2s;
+}
+.room-set {
+  transform-origin: 60% 39%;
+  transition: transform .9s ease-in-out;
+}
+.stage[data-scene="four-am"] .room-set {
+  transition-duration: 15s;
+  transform: scale(1.28);
+}
+.stage--modern .room-works { display: none; }
+.works-reel, .works-lamp, .room-lamplight, .room-screen {
+  position: absolute;
+  aspect-ratio: 1;
+}
+.works-reel {
+  border-radius: 50%;
+  background-image: url("/assets/station4/room.png");
+  animation: spool 12s linear infinite;
+}
+.works-reel:nth-child(2) { animation-duration: 16s; }
+.works-reel:nth-child(3) { animation-duration: 10s; }
+.works-linda .works-reel { animation-direction: reverse; animation-duration: 18s; }
+.works-linda .works-reel:nth-child(2) { animation-duration: 13s; }
+@keyframes spool { to { transform: rotate(1turn); } }
+
+/* Each bank has its own pickup until the last cycle. */
+.works-lamp {
+  color: #ffc551;
+  background: currentColor;
+  box-shadow: 0 0 .34cqw .05cqw currentColor;
+  opacity: .12;
+  animation: relay-note 6.4s infinite;
+  animation-delay: calc(var(--pickup) + var(--note) * 280ms);
+}
+.works-lamp:nth-child(even) { color: #c1d775; }
+.game-shell:has(.curtain:not(.curtain--open)) :is(.works-reel, .works-lamp) {
+  animation-play-state: paused;
+}
+@keyframes relay-note {
+  0%, 6%, 34%, 42%, 100% { opacity: .08; }
+  1%, 35%, 38% { opacity: .88; }
+}
+.stage:is([data-scene="four-am"], [data-scene="day-one"]) .works-lamp {
+  animation-name: relay-chord;
+  animation-delay: calc(40ms + var(--note) * 800ms);
+}
+@keyframes relay-chord {
+  0%, 11%, 37.5%, 50%, 75%, 88%, 100% { opacity: .15; }
+  1%, 39%, 76% { opacity: 1; }
+}
+.stage--sacrificed .works-jerry .works-reel, .stage--shutdown .works-reel {
+  animation-play-state: paused;
+}
+.stage--sacrificed .works-jerry .works-lamp, .stage--shutdown .works-lamp { display: none; }
+.room-set .cabinet-silence {
+  left: 26.65%;
+  top: 22.7%;
+  width: 16.1%;
+  height: 41.5%;
+  background: linear-gradient(#03040288, #030402 9% 87%, transparent);
+}
+.stage--sacrificed .room-set .cabinet-silence { opacity: .92; }
+.stage:not(.stage--modern) .room-fault { left: 54.06%; top: 33.92%; }
+.room-set .room-green {
+  left: 56.27%;
+  top: 33.92%;
+  background: #ccec9b;
+  box-shadow: 0 0 .45cqw .14cqw #bfed8daa, 0 0 1.5cqw .55cqw #adec8360;
+}
+.room-afterglow {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 20% 10% at 61% 70%, #acbc6922, transparent),
+    radial-gradient(ellipse 25% 32% at 57% 37%, #dde39512, transparent);
+  transition: opacity 3s;
+}
+.stage--harmony .room-afterglow { opacity: 1; }
+.stage--shutdown :is(.room-green, .room-afterglow) { transition-duration: .55s; }
+
+/* Pool of light around the terminal and a tiny blinking insertion point. */
+.room-lamplight {
+  width: 30%;
+  left: 4.7%;
+  top: 25%;
+  background: radial-gradient(closest-side, #ffcf7624, #ffcf760e 45%, transparent);
+}
+.room-screen {
+  left: 12.05%;
+  top: 54%;
+  width: 2.98%;
+  transform: skewY(-9deg) skewX(6deg);
+  background: #75ba5821;
+  box-shadow: 0 0 2cqw .46cqw #88b27021;
+}
+.room-screen::before {
+  content: "";
+  position: absolute;
+  left: 13%;
+  top: 84%;
+  width: 9%;
+  height: 5%;
+  background: #ade992;
+  animation: crt-caret 1.26s steps(1) infinite;
+}
+.desk-beam {
+  position: absolute;
+  left: 10.5%; top: 51%; width: 15.3%; height: 19%;
+  clip-path: polygon(51% 0, 62% 2%, 99% 94%, 0 100%);
+  background: radial-gradient(ellipse at 57% 0%, #ffc87030, #ffc3700a 62%, transparent 74%);
+  mask-image: linear-gradient(black 60%, transparent);
+  transition: opacity .45s;
+}
+.desk-mote {
+  position: absolute;
+  top: 92%;
+  width: max(1px, .11cqw);
+  aspect-ratio: 1;
+  background: #ffe2a2;
+  opacity: 0;
+  animation: mote-rise linear infinite;
+}
+@keyframes mote-rise {
+  0% { transform: translate(0,0); }
+  40% { opacity: .58; transform: translate(.6cqw,-4.6cqw); }
+  70% { opacity: .12; transform: translate(-.2cqw,-7.1cqw); }
+  100% { transform: translate(.3cqw,-10cqw); }
+}
+.stage:is(.stage--departed,.stage--shutdown) .desk-beam { opacity: 0; }
+.players { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+@media (min-width: 701px) {
+  .stage[data-scene="retirement"].stage--departed .dialogue,
+  .stage:has(.dialogue.listening) .dialogue {
+    left: auto; right: 3.5%; width: 54%;
+  }
+}
+@keyframes crt-caret { 50% { opacity: 0; } }
+.room-screen, .room-lamplight { transition: opacity .65s; }
+.stage:is(.stage--departed,.stage--shutdown) :is(.room-screen,.room-lamplight),
+.stage[data-scene="day-one"] .room-screen { opacity: 0; }
+.stage[data-scene="day-one"]:not(.stage--shutdown) .room-lamplight {
+  background: radial-gradient(closest-side, #ffcf7636, #ffcf7611 45%, transparent);
+}
+.room-set .retirement-props { top: 62.7%; }
+.room-set .retirement-props :is(i, .party-flask) {
+  filter: brightness(.75) saturate(.7) drop-shadow(.22cqw .33cqw .2cqw #090501c9);
+}
+.room-set .retirement-props { transition: opacity 2s; }
+.stage--departed .room-set .retirement-props { opacity: .35; }
+.party-flask {
+  position: absolute;
+  left: 105%;
+  top: -38%;
+  width: 40%;
+  aspect-ratio: 1;
+  background: url("/assets/station4/workroom-props.png") 33.333% 0 / 400% 400% no-repeat;
+}
+
+.new-operator {
+  left: -12%;
+  bottom: 30%;
+  opacity: 0;
+  transition: left 2.05s linear, opacity .3s 1.65s;
+}
+.new-operator--visible { left: 46%; opacity: 1; transition-delay: 0s; }
+.stage--modern .new-operator::before { opacity: .53; }
+.stage--modern .new-operator .character__sprite { filter: saturate(.6) brightness(1.02); }
+.stage[data-scene="day-one"] .new-operator {
+  left: 62%;
+  bottom: 24%;
+  transition: opacity 1.4s;
+}
+.stage[data-scene="day-one"] .character__sprite { filter: saturate(.46) brightness(.68); }
+.stage.stage--shutdown .new-operator { opacity: 0; transition-duration: 3s; }
+@media (prefers-reduced-motion: reduce) {
+  .stage .room-set, .stage[data-scene="four-am"] .room-set { transform: none; }
+  .works-reel, .works-lamp, .room-screen::before, .desk-mote { animation: none !important; }
+  .new-operator { transition-delay: 0s; }
+}

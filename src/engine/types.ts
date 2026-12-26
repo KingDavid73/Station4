@@ -1,4 +1,5 @@
 export type SoundId =
+  | "door"
   | "beep"
   | "clack"
   | "clank"
@@ -24,6 +25,9 @@ export interface Line {
   recollection?: { key: string; versions: Record<string, string> };
   duration?: number;
   action?: string;
+  terminal?: "lot" | "sent" | "reply" | "draft" | "inbox";
+  message?: string;
+  mechanism?: "lift" | "seat" | "delay";
   insert?: "tongue" | "module";
   target?: [number, number];
 }

@@ -1,4 +1,6 @@
 import "./style.css";
+import "./staging.css";
+import "./interaction.css";
 import { sceneOne } from "./content/sceneOne";
 import { sceneTwo } from "./content/sceneTwo";
 import { modernScene, finalScene, nightScene, morningScene } from "./content/laterScenes";
