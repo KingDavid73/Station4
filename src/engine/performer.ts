@@ -97,6 +97,7 @@ export class Performer {
     // A stride spans two heel strikes. Keep complete strides on short trips.
     const cycles = Math.max(1, Math.round(Math.abs(dx) / 16));
     this.play(walk, [0,1,2,3,4,5,6,7], duration / cycles, true, dx < 0);
+    return cycles;
   }
 
   inspect(id: string) {
@@ -116,5 +117,5 @@ export class Performer {
   carry(out: boolean) { this.play(operator, [0,1,2,3], 1025, true, out); }
   exchange() { this.play(operator, [4,5,6,6,6,5,4,7], 2400); }
   hold() { this.play(operator, [4], 0); }
-  write() { this.play(operator, [7], 0); }
+  write(atDesk = false) { this.play(operator, [7], 0, false, atDesk); }
 }

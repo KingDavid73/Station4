@@ -30,7 +30,10 @@ Tab to move between buttons and Enter to activate one.
 On the terminal, open listings for details. At a cabinet, each part of the
 phonetic transcription plays its own mechanism. A glowing control on the
 machine and its matching dialogue action do the same thing. The first
-round ends with an optional listening exercise. No answer blocks progress.
+round ends with an optional listening exercise. Listen first or choose
+**Read the notation**. With sound off, the sheet opens automatically.
+No answer blocks progress. Try **With felt** at the tape bank and
+**Before repair** at the timing core to hear what each last sound does.
 
 ## Structure
 
@@ -58,7 +61,8 @@ Web Audio score grows out of motors, gates, fan noise, and timing contacts, rath
 than human speech or a conventional music track. IPA is an approximate rendering
 of perceived syllables, not a literal transcription of spoken names. Mike's
 missing final contact is omitted in both notation and sound; clearing the square
-does not turn on the circle. At 4 AM, the surviving pair agree and Jerry's silence
+does not turn on the circle. A little brass ring changes cabinets when the
+technician moves the contact. At 4 AM, the surviving pair agree and Jerry's silence
 becomes part of the measure. The green circle has no congratulatory text.
 
 Existing CC0 effects remain in use for hand actions. Their sources are recorded

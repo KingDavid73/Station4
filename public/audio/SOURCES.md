@@ -27,7 +27,8 @@ play; these local files are shipped with the build.
   Direction: a heavy machine-room door catches, then a firmer pull seats
   the latch with a double click. Trimmed to 0.48–2.50 s of the source,
   +10 dB, 15 ms fade in, 180 ms fade out. Not a Freesound recording.
-- The room tones, cabinet voices and closing score are synthesized in
+- The room tones, cabinet voices, footsteps, keyboard, cup, casing taps,
+  hum, scanner, switches and closing score are synthesized in
   `src/engine/audio.ts`. No score recording is required.
 
 ## Playback
@@ -36,9 +37,11 @@ play; these local files are shipped with the build.
 | --- | --- | --- |
 | Old room | Low continuous air and motors; Jerry left, Mike center, Linda right | 6.4 s turns, 1 s bed crossfade. Mike's contact is absent during the fault. |
 | Listen / replay | One foreground cabinet or part at a time | Cancels other phrases and steam. IPA and component names also describe the sound. |
+| Working by ear | Two rounds of knuckle taps; a hum from just below the fan | Second round matches the timing core; the hum rises from 158 to 165 Hz. |
+| Transfer | The two resonances of the tape gate follow the brass contact to the centre | No further tape motor or index reed. |
 | Interactions | One local sample per effect; repeats replace the previous one | Contact throws rotate through three cuts. Scene changes stop effects. |
 | Modern room | Centered ventilation, no answering phrases | Superseded on return to the old room. |
-| Four o'clock | Two surviving voices in time, alternating upper and lower measures | The unplayed cadence from the earlier repair resolves. Continues into the next morning. |
+| Four o'clock | Two surviving voices in time, alternating upper and lower measures | The unfinished first afternoon cadence resolves 4.84 s in. Continues into the next morning. |
 | Power off | Last contact settles; all motors and the score fall away | Only the same door latch as the technician's departure can still sound. |
 
 Mute covers samples and synthesis. Missing media or an unavailable Web Audio

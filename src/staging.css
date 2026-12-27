@@ -43,30 +43,16 @@
 .works-linda .works-reel:nth-child(2) { animation-duration: 13s; }
 @keyframes spool { to { transform: rotate(1turn); } }
 
-/* Each bank has its own pickup until the last cycle. */
+/* Indicator attacks come from the audio score. */
 .works-lamp {
   color: #ffc551;
   background: currentColor;
   box-shadow: 0 0 .34cqw .05cqw currentColor;
   opacity: .12;
-  animation: relay-note 6.4s infinite;
-  animation-delay: calc(var(--pickup) + var(--note) * 280ms);
 }
 .works-lamp:nth-child(even) { color: #c1d775; }
 .game-shell:has(.curtain:not(.curtain--open)) :is(.works-reel, .works-lamp) {
   animation-play-state: paused;
-}
-@keyframes relay-note {
-  0%, 6%, 34%, 42%, 100% { opacity: .08; }
-  1%, 35%, 38% { opacity: .88; }
-}
-.stage:is([data-scene="four-am"], [data-scene="day-one"]) .works-lamp {
-  animation-name: relay-chord;
-  animation-delay: calc(40ms + var(--note) * 800ms);
-}
-@keyframes relay-chord {
-  0%, 11%, 37.5%, 50%, 75%, 88%, 100% { opacity: .15; }
-  1%, 39%, 76% { opacity: 1; }
 }
 .stage--sacrificed .works-jerry .works-reel, .stage--shutdown .works-reel {
   animation-play-state: paused;
@@ -147,7 +133,7 @@
 }
 .stage:is(.stage--departed,.stage--shutdown) .desk-beam { opacity: 0; }
 .players { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
-@media (min-width: 701px) {
+@media (width > 850px) and (height > 550px) {
   .stage[data-scene="retirement"].stage--departed .dialogue,
   .stage:has(.dialogue.listening) .dialogue {
     left: auto; right: 3.5%; width: 54%;
@@ -190,7 +176,21 @@
   transition: opacity 1.4s;
 }
 .stage[data-scene="day-one"] .character__sprite { filter: saturate(.46) brightness(.68); }
-.stage.stage--shutdown .new-operator { opacity: 0; transition-duration: 3s; }
+.stage.stage--shutdown .new-operator { opacity: 0; transition-duration: .9s; }
+/* A cut in the dark: the second listener takes the first man's place.
+   Only the small pool of light at the desk survives the isolator. */
+.stage--shutdown.stage--last-listener .new-operator { left: 23.5%; bottom: 14%; }
+.stage--shutdown.stage--last-listener .new-operator--visible { opacity: .91; transition-duration: 1.45s; }
+.stage.stage--last-listener .room-crop { --exposure: brightness(.71) saturate(.5); }
+.stage--last-listener .room-set {
+  mask-image: radial-gradient(ellipse 25% 45% at 18% 64%, black 28%, transparent);
+}
+.stage.stage--last-listener .room-lamplight { opacity: .74; }
+.stage--last-listener .room-screen { visibility: hidden; }
+@media (width > 850px) and (height > 550px) {
+  .stage--last-listener .dialogue { left:auto; right:3.5%; }
+}
+.stage--harmony .room-green { transition: opacity .27s; }
 @media (prefers-reduced-motion: reduce) {
   .stage .room-set, .stage[data-scene="four-am"] .room-set { transform: none; }
   .works-reel, .works-lamp, .room-screen::before, .desk-mote { animation: none !important; }

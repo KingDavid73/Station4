@@ -7,7 +7,7 @@ export const sceneTwo: Scene = {
   intro: [
     aside("Red again. He draws a square in Wednesday’s column, beside Monday’s and Tuesday’s."),
     say("Morning. Yes, I see it."),
-    aside("He hangs his coat on a screw. It covers the light switch exactly."),
+    aside("He hangs his coat on a screw beside the door. It covers the light switch exactly."),
   ],
   hotspots: [
     visit("desk", "Modernization notice", [
@@ -37,7 +37,10 @@ export const sceneTwo: Scene = {
         "the failing sound": "I'll ask the man with the video to take the cover off.",
         "the missing machine": "I'll ask whether he kept anything from behind that mounting plate.",
       } } }),
-    ]),
+    ], { revisit: [
+      aside("No new messages. He rereads the one he sent."),
+      say("I forgot to tell him about the chair."),
+    ] }),
     visit("jerry", "Tape bank", [
       voice("jerry"), say("Jerry is fine. Jerry would like that recorded."),
       aside("A ribbon of oxide has gathered beneath the left guide.", { recollection: { key: "first_lesson", versions: {
@@ -61,16 +64,20 @@ export const sceneTwo: Scene = {
       ] }),
       aside("He wipes the guide. Yesterday’s quarter turn has held.", { sound: "clack" }),
       voice("jerry"),
-    ]),
+    ], { revisit: [
+      voice("jerry"),
+      aside("He folds the cloth over to a clean side and draws it under the guide. No brown line."),
+      say("All right. Now it’s official."),
+    ] }),
     visit("mike", "Red square", [
-      voice("mike", true),
-      aside("His thumb is on the third catch before the hum has quite died away."),
-      say("That’s how they passed you. When your hand got there before you could say what was missing."),
+      voice("mike", true, "Wait for the spring"),
+      aside("His thumb is already on the third catch. The spring hasn’t come home.", { audition: { id: "mike", part: 2 } }),
+      say("That’s how they passed you. Hand in the right place before you could say what was missing."),
       say("It isn't quite broken. It's—", { choices: [
         choice("—late.", "daily_failure", "late",
           say("The spring takes its time getting back."),
           aside("His finger traces the last week of figures. Two milliseconds. Three. Five."),
-          say("By the time you get there they’ve locked up and gone home.")),
+          say("That used to be a very long time in this room.")),
         choice("—tired.", "daily_failure", "tired",
           say("The contact doesn't spring all the way back."),
           aside("He flexes his own fingers before loosening the retaining screw."),
@@ -78,13 +85,13 @@ export const sceneTwo: Scene = {
         choice("—doing what it always does.", "daily_failure", "habitual",
           say("Same card. Same time. Nothing else has moved."),
           aside("The fault log opens naturally at a thumb-darkened page."),
-          say("I could fill out the whole week on Monday. Save myself a lot of ink.")),
+          say("I could fill out the whole week on Monday. Have a lie-in.")),
       ] }),
       aside("The third card has a little crescent worn into the catch. Just the size of his thumbnail.", {action:"Release the third card",target:[35,30], mechanism:"lift"}),
       aside("He tears a strip off an old shopping list to draw between the contacts.", {sound:"clack"}),
       say("Eggs. Soap. Good Lord, I hope I got the eggs.", {action:"Clean and reseat the card",target:[35,30], mechanism:"seat"}),
-      aside("The square goes dark. He keeps his thumb on the catch.", { cue: "repair" }),
-      voice("mike"), say("There. That last little kick. That’ll do till tomorrow."),
+      aside("The square goes dark. Something taps the pad of his thumb.", { cue: "repair", audition: { id: "mike", part: 2 }, action: "Listen through a whole sweep" }),
+      { ...voice("mike"), compare: "repair" }, say("There. Got the end of your name back. That’ll do till tomorrow."),
     ], {
       focusEffect: "fault-lights", clearsFault: true,
       revisit: [voice("mike"), say("Yes, I heard it. You can put the square away for today.")],
@@ -110,13 +117,16 @@ export const sceneTwo: Scene = {
           aside("He tests one screw gently, then leaves it alone."),
           say("Whoever drew that cover had to take one off.")),
       ] }),
-      aside("He records the temperature and closes the notebook. Linda finishes her breath."),
-    ]),
+      aside("He records the temperature and closes the notebook. Linda finishes her breath.", { audition: { id: "linda", part: 2 } }),
+    ], { revisit: [
+      voice("linda"),
+      aside("He lifts the edge of the notebook. The top sheet hangs in the air for a moment. No need to check the gauge."),
+    ] }),
     visit("parts", "Parts heap", [
       aside("A spare timing card, dated April 1991. Two holes and a pale rectangle where the relay used to be.", { sound: "clank" }),
-      aside("In the margin of the fitting sheet someone has added a chair on four spindly legs.", {insert:"tongue"}),
+      aside("In the margin of the fitting sheet someone has drawn a chair on four spindly legs.", {insert:"tongue", action:"Follow the pencil line"}),
       say("They moved the desk once. I spent a week thinking the fan was sick.", {insert:"tongue"}),
-      say("Friday, Ellis put the chair back in the four little dents in the floor. Nothing wrong with the fan.", {insert:"tongue"}),
+      say("Friday, Ellis put the chair back in the four little dents in the floor. Nothing wrong with the fan.", {insert:"tongue", audition: { id: "linda", part: 1 } }),
       say("A new part arrives—", { choices: [
         choice("—sealed.", "modern_part", "sealed",
           say("No fingerprints inside. No question about where it's been."),
@@ -131,7 +141,7 @@ export const sceneTwo: Scene = {
           aside("The faded note on this card does, in fact, say ASK ELLIS."),
           say("I should write something underneath.")),
       ] }),
-      aside("He puts a clean label over the old one. RELAY REMOVED. He leaves a blank for the date."),
+      aside("Under the old label he writes RELAY REMOVED. He leaves a blank for the date."),
     ], { revisit: [aside("The label has lifted at one corner. He presses it back down with a thumbnail.")] }),
   ],
   outro: [

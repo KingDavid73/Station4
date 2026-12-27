@@ -1,4 +1,6 @@
-export type SoundId =
+import type { MachineId } from "./machines";
+
+export type SampleId =
   | "door"
   | "beep"
   | "clack"
@@ -6,6 +8,8 @@ export type SoundId =
   | "click"
   | "steam"
   | "ticker";
+
+export type SoundId = SampleId | "key" | "cup" | "casing" | "scanner" | "switch" | "knuckles" | "hum";
 
 export interface Choice {
   text: string;
@@ -20,14 +24,16 @@ export interface Line {
   sound?: SoundId;
   choices?: Choice[];
   aside?: boolean;
-  voice?: "jerry" | "mike" | "linda";
-  cue?: "repair" | "harmony" | "shutdown" | "leave" | "sacrifice" | "operator-enter" | "operator-work" | "operator-leave" | "approach" | "transfer" | "return" | "almost";
+  voice?: MachineId;
+  audition?: { id: MachineId; part?: 0 | 1 | 2 };
+  compare?: "felt" | "repair";
+  cue?: "repair" | "harmony" | "shutdown" | "leave" | "sacrifice" | "operator-enter" | "operator-work" | "operator-leave" | "approach" | "transfer" | "return" | "almost" | "last-door";
   recollection?: { key: string; versions: Record<string, string> };
   duration?: number;
   action?: string;
   terminal?: "lot" | "sent" | "reply" | "draft" | "inbox";
   message?: string;
-  mechanism?: "lift" | "seat" | "delay";
+  mechanism?: "lift" | "seat" | "delay" | "tension" | "bleed";
   insert?: "tongue" | "module";
   target?: [number, number];
 }

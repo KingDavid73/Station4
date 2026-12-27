@@ -19,6 +19,7 @@ const recent: [string, Listing, Listing, Listing] = ["TIMING RELAY",
 
 export class Terminal {
   private last = "";
+  private reply = "";
   constructor(private readonly root: HTMLElement, private readonly playRelay: () => void) {}
 
   close(): void {
@@ -74,7 +75,8 @@ export class Terminal {
       write("header", screen === "reply" ? "FROM  /  COUNTY SURPLUS" :
         notice ? "TO  /  INCOMING TECHNICIAN" : "TO  /  COUNTY SURPLUS");
       write("strong", screen === "reply" ? "RE: LOT 46" : mail);
-      write("p", line.message ?? line.text);
+      if (screen === "reply" && line.message) this.reply = line.message;
+      write("p", screen === "reply" ? this.reply : line.message ?? line.text);
     } else if (screen === "red-square") {
       write("header", "WORKS    /    CALENDAR");
       write("strong", "FINAL LEGACY SYSTEM MODERNIZATION");

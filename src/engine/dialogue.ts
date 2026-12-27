@@ -1,4 +1,4 @@
-import { machines, type MachineId } from "./machines";
+import { machines, phraseLength, pickup, type MachineId } from "./machines";
 import type { Terminal } from "./terminal";
 import type { Choice, Line } from "./types";
 import type { StageAudio } from "./audio";
@@ -24,6 +24,12 @@ export class Dialogue {
     this.root.removeAttribute("data-insert");
   }
 
+  private readonly reveal = { text: "Read the notation" };
+
+  revealNotation(): void {
+    this.root.querySelector<HTMLButtonElement>(".lesson-reveal")?.click();
+  }
+
   async listeningLesson(): Promise<void> {
     const tryIt = { text: "Listen with his back turned" };
     const finish = { text: "Put the sheet away" };
@@ -43,19 +49,28 @@ export class Dialogue {
         linda: "There’s a breath left in the valve after the fan lets up.",
       };
       const replay = { text: "Listen again" };
+      const { reveal } = this;
+      const prompts = ["He turns the sheet face down.", "Ellis would have tapped the pencil here.", "One space left on the sheet."];
       const names = ids.map(id => ({ text: machines[id].name }));
       while (remaining.length) {
         const [id] = remaining.splice(Math.floor(Math.random() * remaining.length), 1);
         const machine = machines[id];
         this.audio.focus(id);
         let answer: Choice | undefined;
+        let notation = !this.audio.canListen;
         do {
           this.audio.voice(id);
           answer = await this.show({ speaker: "SHOP COPY  ·  WHO’S AT WORK?",
-            text: machine.ipa, choices: [...names, replay, finish] });
-        } while (answer === replay);
+            aside: !notation,
+            text: notation ? machine.ipa : prompts[ids.length - remaining.length - 1],
+            choices: notation ? [...names, replay, finish] : [...names, replay, reveal, finish] });
+          if (answer === reveal || !this.audio.canListen) notation = true;
+        } while (answer === replay || answer === reveal);
         if (answer === finish) return;
-        const lead = answer?.text === machine.name ? machine.name + "." : "Wait. That’s " + machine.name + ".";
+        const guessed = ids.find(other => machines[other].name === answer?.text);
+        const lead = guessed && guessed !== id
+          ? { jerry: "No high note. Can’t be Jerry.", mike: "No kick at the end. Not Mike.", linda: "No air coming off it. Not Linda." }[guessed] + " " + machine.name + "."
+          : machine.name + ".";
         await this.show({ speaker: "TECHNICIAN", text: lead + " " + clues[id], action: "Hear the parts" });
         await this.show({ speaker: machine.name.toUpperCase(), text: machine.ipa, voice: id,
           action: remaining.length ? "Another" : "Put the sheet away" });
@@ -70,6 +85,8 @@ export class Dialogue {
   private async sequence(lines: Line[]): Promise<void> {
     for (const line of lines) {
       if (line.cue) {
+        this.root.removeAttribute("data-insert");
+        this.terminal.close();
         this.root.classList.add("dialogue--silent");
         this.root.replaceChildren();
         await this.onCue(line.cue);
@@ -85,7 +102,6 @@ export class Dialogue {
     this.root.classList.toggle("dialogue--silent", !line.text && Boolean(line.duration));
     if (line.insert) this.root.dataset.insert = line.insert;
     else this.root.removeAttribute("data-insert");
-    if (line.sound) this.audio.play(line.sound);
 
     this.root.replaceChildren();
     this.root.scrollTop = 0;
@@ -102,35 +118,55 @@ export class Dialogue {
     text.textContent = lineText(line, this.state.snapshot.memories);
     if (line.text.startsWith("[")) text.classList.add("dialogue__text--phonetic");
     const id = line.voice;
-    let listen = () => {};
-    if (id) {
+    let heldUntil = 0;
+    let comparing = false;
+    let playCurrent: (() => void) | undefined;
+    const compare = line.compare ? document.createElement("button") : undefined;
+    const replay = id ? document.createElement("button") : undefined;
+    const listen = (machine: MachineId, part?: number) => {
+      this.audio.voice(machine, part, comparing);
+      const duration = part === undefined ? phraseLength(machine) : machines[machine].lengths[part];
+      heldUntil = performance.now() + (pickup + duration) * 1000;
+    };
+    this.root.append(text);
+    if (id && replay) {
       const machine = machines[id];
       const pieces = line.text.slice(1,-1).split(" · ");
       text.classList.add("score");
-      const buttons = machine.parts.map((part,i) => {
+      text.dataset.voice = id;
+      const buttons = machine.parts.map((_part,i) => {
         const key = document.createElement("button");
-        const symbol = document.createElement("span");
-        symbol.textContent = "[" + pieces[i] + "]";
-        key.append(symbol, part + (pieces[i] === "…" ? " · silent" : ""));
-        key.onclick = () => play(i);
+        key.onclick = () => listen(id, i);
         return key;
       });
       text.replaceChildren(...buttons);
-      const play = (index?: number) => {
-        if (!id) return;
-        this.audio.voice(id,index);
+      const playVersion = (alternate: boolean) => {
+        comparing = alternate;
+        if (compare) {
+          compare.setAttribute("aria-pressed", String(alternate));
+          replay.setAttribute("aria-pressed", String(!alternate));
+        }
+        const rest = comparing || pieces[2] === "…";
         buttons.forEach((button,i) => {
-          button.getAnimations?.().forEach(a => a.cancel());
-          if (index === undefined || i === index) {
-            button.animate?.([{backgroundColor:"#886430aa"},{backgroundColor:"transparent"}],
-              {duration:480,delay:index === undefined ? machine.starts[i]*1000 : 0});
-          }
+          const missing = rest && i === 2;
+          button.classList.toggle("rest", missing);
+          const symbol = document.createElement("span");
+          symbol.textContent = missing ? "[…]" : "[" + pieces[i] + "]";
+          button.replaceChildren(symbol, machine.parts[i] + (missing ? " · silent" : ""));
         });
+        listen(id);
       };
-      listen = () => play();
+      replay.textContent = line.compare === "felt" ? "Without felt" : line.compare === "repair" ? "After repair" : "Listen again";
+      playCurrent = () => playVersion(false);
+      replay.onclick = playCurrent;
+      if (compare) {
+        compare.textContent = line.compare === "felt" ? "With felt" : "Before repair";
+        compare.onclick = () => playVersion(true);
+      }
+      playCurrent();
     }
-    this.root.append(text);
-    listen();
+    if (line.audition) listen(line.audition.id, line.audition.part);
+    if (line.sound) this.audio.play(line.sound);
 
     if (line.duration) return new Promise(resolve => window.setTimeout(() => resolve(undefined), line.duration));
 
@@ -152,22 +188,29 @@ export class Dialogue {
           this.marker.setAttribute("aria-label", line.action!);
           this.marker.onclick = () => next.click();
         }
-        next.addEventListener("click", () => {
+        next.addEventListener("click", async () => {
           if (line.mechanism) {
             this.marker.parentElement!.dataset.mechanism = line.mechanism;
             if (line.mechanism === "delay") this.audio.voice("mike", 1);
             if (line.mechanism === "seat") this.audio.play("clack");
-          } else if (!id && !line.insert && !this.audio.silent) this.audio.play("click", 0.1);
+          } else if (line.terminal === "draft" || line.terminal === "reply" && line.action) this.audio.play("key");
+          // Accept a quick press, but let the catch (or its absence) land
+          // before the next authored sound or movement can replace it.
+          this.root.querySelectorAll("button").forEach(b => b.disabled = true);
+          const finishPhrase = () => new Promise(done => window.setTimeout(done, heldUntil - performance.now()));
+          if (heldUntil > performance.now()) await finishPhrase();
+          // The next line acknowledges a *working* machine. If the last
+          // audition was its old fault, let the player hear it return first.
+          if (comparing) {
+            playCurrent?.();
+            await finishPhrase();
+          }
           resolve(undefined);
         }, { once: true });
         actions.append(next);
       }
-      if (line.voice) {
-        const replay = document.createElement("button");
-        replay.textContent = "Listen again";
-        replay.onclick = listen;
-        actions.append(replay);
-      }
+      if (replay) actions.append(replay);
+      if (compare) actions.append(compare);
       this.root.append(actions);
       actions.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
     });
@@ -179,9 +222,10 @@ export class Dialogue {
   ): HTMLButtonElement {
     const button = document.createElement("button");
     button.className = "dialogue__choice";
+    if (choice === this.reveal) button.classList.add("lesson-reveal");
     button.textContent = choice.text;
     button.addEventListener("click", () => {
-      this.audio.play("click", 0.22);
+      if (!this.root.classList.contains("listening")) this.audio.play("click", 0.13);
       if (choice.memory) {
         this.state.remember(choice.memory.key, choice.memory.value);
       }

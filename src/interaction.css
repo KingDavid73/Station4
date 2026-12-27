@@ -44,17 +44,17 @@
 }
 .glass button:is(:hover,:focus-visible,[aria-pressed=true]) { color: #081006; background: #9ac28d; outline: none; }
 .glass footer { margin-top: 1.3cqw; font-size: .9em; color: #99bf8e; }
-@media (min-width: 701px) {
+@media (width > 850px) and (height > 550px) {
   .terminal:not([hidden]) ~ .dialogue { width: 36.5%; padding: 1.7cqw; }
   .terminal:not([hidden]) ~ .dialogue .dialogue__text { font-size: clamp(17px, 2.05cqw, 28px); }
 }
-@media (max-width: 700px) {
+@media (max-width: 850px), (max-height: 550px) {
   .terminal { background-size: 157% auto; background-position: 100% 30%; }
-  .glass { inset: 5% 13% 8% 12%; font-size: clamp(11px, 3cqw, 17px); }
+  .glass { inset: 5% 13% 8% 12%; font-size: clamp(13px, 3.3cqw, 17px); }
   .terminal::after { inset: 0 10% 4% 8%; }
-  .glass button { min-height: 28px; }
-  .hud { padding: 8px; letter-spacing: .05em; }
-  .hud button { padding: 8px 6px; font-size: 13px; }
+  .glass button { min-height: 32px; }
+  .hud { min-height: 54px; padding: 6px 8px; letter-spacing: .05em; }
+  .hud button { padding: 9px 6px; font-size: 13px; white-space: nowrap; }
   .scene-subtitle { font-size: 11px; }
 }
 .stage:has(.dialogue--visible, .hotspot:disabled) .round { visibility: hidden; }
@@ -67,28 +67,34 @@
 .stage:has(.listening) .works-lamp { visibility: hidden; }
 .stage .score { letter-spacing: normal; }
 .hotspot:disabled span, .stage-hint:empty { display: none; }
+.round-list li { display: flex; align-items: center; margin: 0; }
 .round-list button {
-  pointer-events: auto; padding: 0; border: 0; cursor: pointer;
+  flex: 1; pointer-events: auto; padding: 5px 0; border: 0; cursor: pointer;
   color: inherit; background: transparent; text-align: left;
 }
+.round-list li:has(button:is(:hover,:focus-visible)) { color: #efca86; }
 .round-list button:is(:hover,:focus-visible) { color: #efca86; }
 .round-list button:disabled { pointer-events: none; }
+/* The written action and its matching control on the machine are one input. */
+.stage:has(.touch-point:not([hidden])) .dialogue__next::before {
+  content: ""; display: inline-block; width: .65em; aspect-ratio: 1;
+  margin-right: .65em; border-radius: 50%; border: 1px solid #ffe0a6;
+  box-shadow: 0 0 .5em #ffca7344;
+}
+.stage:has(.touch-point:is(:hover, :focus-visible)) .dialogue__next,
+.stage:has(.dialogue__next:is(:hover, :focus-visible)) .touch-point {
+  border-color: #ffdd9e; background: #ffc66d29; color: #fff8df;
+}
+.stage:has(.touch-point:active) .dialogue__next::before,
+.stage:has(.touch-point:not([hidden])) .dialogue__next:active::before {
+  background: #ffe0a6;
+}
 .skip-walk {
   position: absolute; z-index: 7; bottom: 3%; left: 3.5%; padding: .5em .8em;
   border: 1px solid #554e41; background: #0c0c09db; color: #b7b09d; cursor: pointer;
   font-size: clamp(12px, 1.15cqw, 16px);
 }
 .skip-walk:hover { color: #ffdda0; border-color: currentColor; }
-@media (max-width: 700px) {
-  .stage .round:not([hidden]) {
-    display: block; top: 100%; bottom: auto; left: 3.5%; width: 93%; font-size: 14px;
-    background: #10100c;
-  }
-  .round-list li { display: flex; align-items: center; margin: 0; }
-  .round-list button { flex: 1; padding: 10px 0; }
-  .stage-hint { display: none; }
-  .hud .hud__controls button { font-size: 13px; }
-}
 
 /* Keep the original artwork under the lens. The moving pieces use the same
    registered crop and exposure as the panel itself. */
@@ -105,11 +111,128 @@
   left: 84.9%; top: 51.4%; width: 6.2%; aspect-ratio: 1; border-radius: 50%;
   background-size: 1612.9% 1075.27%; background-position: 90.51% 56.67%;
 }
+/* Replace just the painted pointer with the opposite side of the same dial.
+   The pivot is at (1049,626) in the 1536 x 1024 timing-panel painting. */
+.focus-layer--panel .meter-patch {
+  position:absolute; left:60.74%; top:53.32%; width:7.55%; height:8.01%;
+  background:url("/assets/station4/timing-panel-v1.png") 73.87% 57.96% / 1324.14% 1248.78%;
+  transform:scaleX(-1);
+  filter:saturate(.74) brightness(.82) contrast(1.1);
+  /* Feather into the enamel on either side of the printed needle. */
+  mask-image:linear-gradient(141deg, transparent 41%, black 46% 52%, transparent 58%);
+}
+.focus-layer--panel .meter-hand {
+  position:absolute; left:68.19%; top:48.24%; height:12.9%; width:.21%;
+  transform-origin:50% 100%; transform:rotate(-51deg);
+  background:linear-gradient(#1a1109 84%,transparent 86%);
+  filter:drop-shadow(1px 2px 1px #0009);
+}
+.score button.rest { border-style:dashed; color:#bea996; }
+.score button.rest span { color:#c0aa8e; }
+.stage .dialogue__actions button[aria-pressed=true] { color:#efca86; border-color:#b99357; }
 [data-mechanism="delay"] .timing-knob { transform: rotate(32deg); }
 [data-mechanism="lift"] .timing-card { transform: translateY(-48%); box-shadow: 0 .4cqw 1.1cqw #000; }
 [data-mechanism="lift"] .touch-point { margin-top: -5%; }
+
+/* A scribed line on the case; a second one on the head of the screw.
+   The tape path starts just below the screw, at 25% of the artwork. */
+[data-effect="reels-3"] .machine-effects::before,
+[data-effect="reels-3"] .machine-effects::after {
+  content: "";
+  position: absolute; z-index: 1;
+  left: 51%; top: 24%;
+  width: 4.2%; aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+[data-effect="reels-3"] .machine-effects::before {
+  width: 7%;
+  background: linear-gradient(#b59a6a,#f0ca89) center top / max(1px, .12cqw) 25% no-repeat;
+}
+[data-effect="reels-3"] .machine-effects::after {
+  background:
+    linear-gradient(#ffe5ae,#e0b776) center top / max(1px, .12cqw) 30% no-repeat,
+    linear-gradient(transparent 41%, #241b11 43% 55%, #af9367 58%, transparent 62%),
+    linear-gradient(130deg,#ad8552,#695233 66%,#261b10);
+  box-shadow: inset 0 0 0 1px #b89b6d77, 0 0 0 2px #0b0806;
+  rotate: -90deg;
+  transition: rotate .4s ease-in-out;
+}
+[data-effect="reels-3"][data-mechanism="tension"] .machine-effects::after { rotate: 0deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-effect="reels-2"][data-mechanism="bleed"] .machine-effects::after {
+    content: "";
+    position: absolute; left: 76.65%; top: 42.2%;
+    width: 42%; height: 7%; transform-origin: 0 50%;
+    background:
+      radial-gradient(ellipse 50% 13% at 18% 50%, #e3d6bb88, transparent),
+      radial-gradient(ellipse 44% 45% at 58% 43%, #b5b4a460, transparent);
+    opacity: 0;
+    animation: bleed-air 1.25s ease-out;
+  }
+}
+@keyframes bleed-air {
+  0% { transform: translateY(-50%) rotate(-15deg) scale(.06); }
+  13% { opacity: .85; }
+  48% { opacity: .52; transform: translateY(-50%) rotate(-21deg) scale(.87); }
+  100% { opacity: 0; transform: translate(26%, -101%) rotate(-30deg) scale(1.15,1.45); }
+}
 .dialogue__actions:has(button:nth-child(5)) .dialogue__choice { width: auto; padding: 8px 12px; border-width: 1px; }
 .dialogue__actions:has(button:nth-child(5)) .dialogue__choice::before { content: none; }
 @media (prefers-reduced-motion: reduce) {
   .glass strong::after { animation: none; }
+}
+
+/* Keep the painted stage at 16:9. When the controls would obscure the
+   machinery, give the dialogue and round list one shared space offstage. */
+@media (max-width: 850px), (max-height: 550px) {
+  body { overflow-y: auto; }
+  .stage {
+    width: 94vw; margin: 12px auto; overflow: visible;
+  }
+  .stage .focus-layer { overflow: hidden; }
+  .focus-layer--panel .focus-frame { width: 96%; transform: none; }
+  .stage-hint { display: none; }
+  .hotspot span { max-width: 30vw; font-size: 11px; }
+  .stage :is(.round, .dialogue) {
+    left: 0; top: 100%; bottom: auto; width: 100%;
+    padding: 14px; background: #10100c;
+  }
+  .dialogue { max-height: none; }
+  .dialogue__text { font-size: 18px; }
+  .dialogue__actions { gap: 6px; margin-top: 14px; }
+  .dialogue__actions button, .round-list button { min-height: 42px; }
+  .score button { font-size: 12px; }
+  .round { font-size: 14px; }
+  .ending { gap: 6px; padding-inline: 10px; }
+  .ending strong { font-size: 24px; }
+  .ending__next { margin-top: 8px; }
+}
+
+/* On a short, wide screen put that space beside the set so the controls
+   remain reachable without losing sight of the action. */
+@media (min-width: 600px) and (min-aspect-ratio: 13/10) and ((max-width: 850px) or (max-height: 550px)) {
+  .stage {
+    --wing: clamp(288px,37vw,400px);
+    width: min(calc(100vw - var(--wing) - 36px), calc((100svh - 80px) * 16/9));
+    place-self: center;
+    margin: 12px calc(var(--wing) + 12px) 12px 0;
+  }
+  .stage :is(.round, .dialogue) {
+    top: 50%; left: calc(100% + 12px); width: var(--wing);
+    max-height: calc(100svh - 70px); transform: translateY(-50%);
+    overflow: auto; padding: 10px;
+  }
+  .round ul { margin-top: 6px; }
+  .round-list button, .dialogue__actions button { min-height: 37px; }
+  .dialogue__text { font-size: 16px; }
+  .dialogue__actions { gap: 4px; margin-top: 10px; }
+  .score button { font-size: 11px; }
+}
+
+@container (max-width: 400px) {
+  .glass { line-height: 1.25; }
+  .glass strong { margin: .8cqw 0; }
+  .glass button { min-height: 28px; }
 }

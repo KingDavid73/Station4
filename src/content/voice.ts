@@ -7,8 +7,8 @@ export const say = (text: string, extra: Partial<Line> = {}): Line => ({ speaker
 /** Keep stage directions and actions fixed across each remembered version of a line. */
 export const recall = (key: string, versions: Record<string, string>): Pick<Line, "recollection"> =>
   ({ recollection: { key, versions } });
-export const voice = (id: MachineId, broken = false): Line => aside(
-  broken && id === "mike" ? machines.mike.broken : machines[id].ipa, { voice: id });
+export const voice = (id: MachineId, broken = false, action?: string): Line => aside(
+  broken && id === "mike" ? machines.mike.broken : machines[id].ipa, { voice: id, action });
 export const choice = (text: string, key: string, value: string, ...response: Line[]): Choice => ({
   text, memory: { key, value }, response,
 });

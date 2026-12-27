@@ -19,13 +19,26 @@ actions (clicks, screws, moving components, bleeding a line).
 | Mike | `[mː · aɪ̯ · k]` | Transformer, sweeping oscillator, dry timing contact |
 | Linda | `[lɪ · nː · də̥]` | Intake whistle, fan drone, soft valve release |
 
-Each column in the listening display plays one mechanical event. The IPA is the shop's mnemonic for that event. Filtered motor buzz approximates vowel resonances, with a brief closure and friction for the gate, a shifting pair of resonances for the sweep and a puff of air for the valve. The sounds suggest the names when heard together.
+Each column in the listening display plays one mechanical event. The IPA is
+the shop's mnemonic for that event. Filtered motor buzz approximates vowel
+resonances, with a brief closure and friction for the gate, a shifting pair of
+resonances for the sweep and a puff of air for the valve. The sounds suggest
+the names when heard together. The starts and durations in `machines.ts` also
+drive the score keys, lamps and timing needle. A missing strike gets a rest
+on the sheet and no movement at the panel. On a quick advance the phrase
+finishes first. Comparisons return to the working version before the reply.
+
 Mike's fault removes the last contact: `[mː · aɪ̯ · …]`. Circle and square are
 separate indicators: absence of an ordinary fault does not establish perfect
-agreement. The old room's onsets drift; the night scene aligns the surviving
-parts to one measure, with a quiet harmonic underpinning. Jerry stays silent
-after donation. There is no victory cue. Shutdown fades scheduled nodes as well
-as preventing subsequent cycles. Mute covers samples and synthesis.
+agreement. When Jerry's brass tongue is moved, its 880 and 1760 Hz ring
+travels from his gate on the left to Mike's contact in the centre. Jerry's
+motor and voice stay off. In the old room the three entrances drift from
+turn to turn. At four the two survivors start together. Before the fifth pulse
+the score rests for the full length of Jerry's name (1.06 seconds); the
+missing chord from the first afternoon lands on the seventh
+and brings up the green light. The score continues across the cut to morning.
+Shutdown fades scheduled nodes, leaves the switch throw audible, then
+prevents further cycles. Mute covers samples and synthesis.
 
 ## Graphics
 

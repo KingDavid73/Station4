@@ -23,7 +23,9 @@
 
 * { box-sizing: border-box; }
 html, body, #app { width: 100%; min-height: 100%; margin: 0; }
-button { font: inherit; }
+button { font: inherit; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid #e4bc76; outline-offset: 3px; }
+button:enabled:active { color: #ffdfaa; }
 
 body {
   overflow: hidden;
@@ -34,9 +36,12 @@ body {
 
 .game-shell {
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   grid-template-rows: auto 1fr;
 }
+/* Keep the tab sequence on Begin until the curtain opens. */
+.game-shell:has(.curtain:not(.curtain--open)) > :is(.hud, .stage) { visibility: hidden; }
 
 .hud {
   min-height: 68px;
@@ -51,7 +56,7 @@ body {
 }
 
 .scene-title { color: #d6d0b9; font-size: 15px; }
-.scene-subtitle { margin-top: 5px; font-size: 12px; color: #787c70; }
+.scene-subtitle { margin-top: 5px; font-size: 12px; color: #969a8b; }
 .hud__controls { display: flex; gap: 8px; }
 .hud button {
   color: #909486;
@@ -64,7 +69,7 @@ body {
 
 .stage {
   position: relative;
-  width: min(84vw, calc((100vh - 140px) * 1.7778));
+  width: min(84vw, calc((100svh - 124px) * 1.7778));
   aspect-ratio: 16 / 9;
   margin: clamp(18px, 3vh, 40px) auto;
   overflow: hidden;
@@ -116,7 +121,7 @@ body {
   color: #d8d1b9;
   background: rgba(9, 10, 8, .9);
   border: 1px solid #706b58;
-  font-size: clamp(10px, .85vw, 14px);
+  font-size: clamp(12px, .95vw, 15px);
   letter-spacing: .08em;
   text-transform: uppercase;
   opacity: 0;
@@ -131,6 +136,7 @@ body {
   margin-left: 7px;
   color: #9cab88;
 }
+.hotspot[data-id="parts"] span { bottom: 82%; }
 .hotspot:focus-visible { outline: 1px dashed #ddd2af; outline-offset: -5px; }
 .hotspot:disabled { cursor: default; }
 
@@ -242,10 +248,11 @@ body {
 .reel--1 { left: 21.1%; background-position-x: 25.76%; }
 .reel--2 { left: 41.8%; background-position-x: 51.04%; animation-direction: reverse; animation-duration: 7.3s; }
 .reel--3 { left: 62.4%; background-position-x: 76.19%; animation-duration: 6.6s; }
-/* The cooling stack is a different cabinet: its two reels sit much farther left. */
-.focus-frame[data-effect="reels-2"] .reel { top: 25.1%; width: 23.3%; background-image: url("/assets/station4/mainframe-c.png"); background-size: 429.18% 858.36%; background-position-y: 28.41%; }
-.focus-frame[data-effect="reels-2"] .reel--1 { left: 24.8%; background-position-x: 32.33%; }
-.focus-frame[data-effect="reels-2"] .reel--2 { left: 52.4%; background-position-x: 68.32%; }
+/* The cooling stack has two 208px wheels on axles at (322,544) and (562,544)
+   on an 887×1774 original. Turn the art around those hubs without a wobble. */
+.focus-frame[data-effect="reels-2"] .reel { top: 24.803%; width: 23.45%; background-image: url("/assets/station4/mainframe-c.png"); background-size: 426.442% 852.885%; background-position-y: 28.097%; }
+.focus-frame[data-effect="reels-2"] .reel--1 { left: 24.577%; background-position-x: 32.106%; }
+.focus-frame[data-effect="reels-2"] .reel--2 { left: 51.635%; background-position-x: 67.452%; }
 .focus-frame[data-effect="reels-2"] .reel--3,
 .focus-frame[data-effect="lights"] .reel,
 .focus-frame[data-effect="fault-lights"] .reel { display: none; }
@@ -257,7 +264,7 @@ body {
   border-radius: 2px;
   background: #e2b93d;
   box-shadow: 0 0 7px #deb542;
-  animation: lamp-signal 2.8s steps(1) infinite;
+  opacity: .12;
 }
 .lamp--1 { left: 27%; }
 .lamp--2 { left: 36%; animation-delay: -.7s; }
@@ -297,10 +304,6 @@ body {
   0%, 72%, 100% { opacity: .95; }
   73%, 82% { opacity: .38; }
 }
-@keyframes lamp-signal {
-  0%, 18%, 53%, 100% { opacity: .18; }
-  19%, 52% { opacity: .95; }
-}
 
 .dialogue {
   position: absolute;
@@ -317,6 +320,10 @@ body {
   opacity: 0;
   transform: translateY(12px);
   pointer-events: none;
+  max-height: 82%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #7b7057 transparent;
   transition: opacity .22s, transform .22s;
 }
 .dialogue--visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
@@ -329,7 +336,7 @@ body {
 .dialogue__text {
   margin: 0;
   font-family: "Station Noto Serif", "Noto Serif", Georgia, serif;
-  font-size: clamp(20px, 1.65vw, 28px);
+  font-size: clamp(21px, 1.85vw, 29px);
   line-height: 1.35;
 }
 .dialogue__text--aside { color: #aaa797; font-style: italic; }
@@ -346,7 +353,7 @@ body {
   color: #b8b29e;
   background: transparent;
   border: 1px solid #4c4d43;
-  font-size: clamp(11px, .86vw, 14px);
+  font-size: clamp(13px, 1vw, 16px);
   text-align: left;
   cursor: pointer;
 }
@@ -354,7 +361,6 @@ body {
 .dialogue__actions button:focus-visible {
   color: #fff8df;
   border-color: #aaa181;
-  outline: none;
 }
 
 .stage-hint {
@@ -447,7 +453,7 @@ body {
   font-size: 32px;
   font-weight: 400;
 }
-.ending span { color: #7f8276; font-size: 11px; }
+.ending span { color: #9ea08f; font-size: 14px; }
 .ending__next {
   justify-self: center;
   margin-top: 20px;
@@ -459,18 +465,10 @@ body {
 }
 .ending__next:hover { color: #fff8df; border-color: #aaa181; }
 
-@media (max-width: 700px) {
-  .hud { min-height: 54px; }
-  .stage { width: 94vw; margin: 18px auto; }
-  .round { display: none; }
-  .dialogue { width: 83%; }
-  .focus-frame { width: 94%; }
-  .hud__controls button { padding: 5px 7px; font-size: 10px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
 }
@@ -524,7 +522,7 @@ body {
 .focus-layer--tea .closeup { filter: brightness(.88); }
 .touch-point {
   pointer-events: auto; position: absolute; z-index: 2; transform: translate(-50%,-50%);
-  width: clamp(34px,4cqw,60px); aspect-ratio: 1; border: 1px solid #ffe0a6;
+  width: clamp(42px,4.3cqw,60px); aspect-ratio: 1; border: 1px solid #ffe0a6;
   border-radius: 50%; background: #ffc66d15; cursor: pointer;
   animation: breathe 2.8s ease-in-out infinite alternate;
 }
@@ -537,29 +535,15 @@ body {
 .stage--modern:has(.new-operator--visible:not(.new-operator--working)) .room-fault {
   opacity: .9; left: 47.95%; top: 28.7%; width: .55%; background: #ffbb49; border: none;
 }
-.stage--tableau .dialogue { width: min(47%,620px); }
 .insert { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:8; opacity:0; pointer-events:none; transition:opacity .4s; }
 .stage:has([data-insert="tongue"]) .insert--tongue,
 .stage:has([data-insert="module"]) .insert--module { opacity:1; }
-.stage .dialogue[data-insert] { width: min(45%,560px); }
-.stage .score { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-.score button { background:transparent; color:#cabda1; border:1px solid #544936; cursor:pointer; font: 14px Consolas,monospace; padding:8px 2px; }
+.stage .score { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.score button { background:transparent; color:#cabda1; border:1px solid #544936; cursor:pointer; font: 14px Consolas,monospace; padding:8px 2px; overflow-wrap: anywhere; }
 .score button:hover,.score button:focus-visible { border-color:#ffda94; }
 .score span { display:block; color:#efca86; font:clamp(22px,2.4cqw,34px) "Station Noto Serif",serif; margin-bottom:6px; }
-@media(max-width:700px){ .stage .dialogue[data-insert] {width:93%;} .score button {font-size:11px;} }
-.stage:has(.focus-layer--tea.focus-layer--visible) .dialogue { width: 45%; }
-@media (max-width:700px) {
-  .stage--tableau .dialogue, .stage:has(.focus-layer--tea.focus-layer--visible) .dialogue { width: 93%; }
-  .stage .focus-layer { overflow: hidden; }
-}
-.ending span { font-size: 14px; }
-.dialogue { max-height: 82%; overflow-y: auto; }
-.dialogue__actions button { font-size: clamp(13px, 1vw, 16px); }
-.dialogue__text { font-size: clamp(21px, 1.85vw, 29px); }
-@media (max-width: 700px) {
-  body { overflow-y: auto; }
-  .stage { aspect-ratio: 16 / 9; overflow: visible; margin-bottom: 360px; }
-  .dialogue { width: 93%; top: 100%; bottom: auto; max-height: 340px; }
-  .dialogue__text { font-size: 18px; }
-  .focus-layer--panel .focus-frame { width: 96%; transform: none; }
+@media (width > 850px) and (height > 550px) {
+  .stage--tableau .dialogue { width: min(47%,620px); }
+  .stage .dialogue[data-insert] { width: min(45%,560px); }
+  .stage:has(.focus-layer--tea.focus-layer--visible) .dialogue { width: 45%; }
 }

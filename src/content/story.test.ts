@@ -25,10 +25,40 @@ describe("complete stage play", () => {
       expect(choices.every(c => !flatten(c.response ?? []).some(l => l.cue))).toBe(true);
     }
   });
-  it("uses canonical IPA on every machine voice line", () => {
-    for (const scene of scenes) for (const line of flatten([...scene.intro, ...scene.outro, ...scene.hotspots.flatMap(h => h.lines)])) {
-      if (line.voice) expect([machines[line.voice].ipa, machines.mike.broken]).toContain(line.text);
+  it("uses canonical IPA and valid machine parts, including on revisits", () => {
+    for (const scene of scenes) {
+      const stops = scene.hotspots.flatMap(h => [...h.lines, ...(h.revisit ?? [])]);
+      for (const line of flatten([...scene.intro, ...stops, ...scene.outro])) {
+        if (line.voice) {
+          const allowed = line.voice === "mike" && scene.faultIndicator
+            ? [machines.mike.ipa, machines.mike.broken] : [machines[line.voice].ipa];
+          expect(allowed).toContain(line.text);
+        }
+        if (line.audition?.part !== undefined) {
+          expect(machines[line.audition.id].parts[line.audition.part]).toBeTruthy();
+        }
+      }
     }
+  });
+  it("teaches the contact, tests it while missing, then restores the same sound", () => {
+    const contact = (line: Line) => line.audition?.id === "mike" && line.audition.part === 2;
+    const lesson = sceneOne.hotspots.find(h => h.id === "cabinet-b")!.lines;
+    const repair = sceneTwo.hotspots.find(h => h.clearsFault)!.lines;
+    expect(lesson.some(contact)).toBe(true);
+    expect(repair.filter(line => line.voice).map(line => line.text)).toEqual([machines.mike.broken, machines.mike.ipa]);
+    const seat = repair.findIndex(line => line.mechanism === "seat");
+    expect(repair.slice(0, seat).some(contact)).toBe(true);
+    const restored = repair.findIndex(line => line.cue === "repair");
+    expect(restored).toBeGreaterThan(seat);
+    expect(repair.slice(restored).some(contact)).toBe(true);
+    expect(repair.slice(restored).some(line => line.compare === "repair" && line.voice === "mike")).toBe(true);
+  });
+  it("saves the final handoff for the player and leaves Jerry silent after it", () => {
+    const cut = finalScene.outro.findIndex(line => line.cue === "sacrifice");
+    expect(finalScene.outro[cut - 1]).toMatchObject({voice: "jerry", action: expect.any(String)});
+    const after = [...finalScene.outro.slice(cut), ...nightScene.intro, ...morningScene.intro];
+    expect(after.some(l => l.voice === "jerry" || l.audition?.id === "jerry")).toBe(false);
+    expect(after.filter(l => l.voice).map(l => l.voice)).toEqual(["mike", "linda"]);
   });
   it("gives each remembered choice a later echo on every visit order", () => {
     // Only count later scenes and the current outro, never another freely ordered stop.

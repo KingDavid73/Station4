@@ -2,14 +2,68 @@
 import { expect, it, vi } from "vitest";
 import { machines } from "./machines";
 import { Stage } from "./stage";
+import { Dialogue } from "./dialogue";
+import { StoryState } from "./state";
+import { Terminal } from "./terminal";
+import { StageAudio } from "./audio";
 import { sceneOne } from "../content/sceneOne";
 import { sceneTwo } from "../content/sceneTwo";
 import { modernScene, finalScene, nightScene, morningScene } from "../content/laterScenes";
 
 vi.mock("./audio", () => ({StageAudio: class {
+  canListen = true;
   startAmbience() {} setAtmosphere() {} play() {} focus() {} voice() {}
-  almost() {} sacrifice() {} repair() {}
+  almost() {} sacrifice() {} transfer() {} repair() {} step() {}
 }}));
+
+function dialogueFixture() {
+  const root = document.createElement("div");
+  const audio = new StageAudio();
+  const voice = vi.spyOn(audio, "voice");
+  const dialogue = new Dialogue(root, audio, new StoryState(), async () => {},
+    document.createElement("button"), new Terminal(document.createElement("div"), () => {}));
+  const click = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!.click();
+  return {root, audio, voice, dialogue, click};
+}
+
+it("can read the exercise from the first question when muted, or turn sound off mid-question", async () => {
+  for (const muted of [true, false]) {
+    const {root, dialogue, audio, click} = dialogueFixture();
+    Object.defineProperty(audio, "canListen", {value: !muted});
+    const lesson = dialogue.listeningLesson();
+    click(".dialogue__choice");
+    await Promise.resolve();
+    if (!muted) {
+      expect(root.querySelector(".dialogue__text--phonetic")).toBeNull();
+      dialogue.revealNotation();
+      await Promise.resolve();
+    }
+    expect(root.querySelector(".dialogue__text--phonetic")).toBeTruthy();
+    expect(root.querySelector(".lesson-reveal")).toBeNull();
+    click(".dialogue__choice:last-child");
+    await lesson;
+  }
+});
+
+it("lets both versions finish on a quick advance from a silent contact", async () => {
+  vi.useFakeTimers();
+  try {
+    const {root, dialogue, voice, click} = dialogueFixture();
+    const lines = dialogue.play([{voice:"mike", text:machines.mike.ipa, compare:"repair"}, {text:"There."}]);
+    click(".dialogue__actions button:last-child");
+    expect(root.querySelector(".score .rest")?.textContent).toContain("silent");
+    click(".dialogue__next");
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(voice).toHaveBeenLastCalledWith("mike", undefined, true);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(voice).toHaveBeenLastCalledWith("mike", undefined, false);
+    expect(root.querySelector(".score .rest")).toBeNull();
+    await vi.advanceTimersByTimeAsync(1200);
+    expect(root.textContent).toContain("There.");
+    click(".dialogue__next");
+    await lines;
+  } finally { vi.useRealTimers(); }
+});
 
 it.each([true, false])("plays through all shifts and the unattended ending (listening lesson: %s)", async (listen) => {
   vi.useFakeTimers();
@@ -50,6 +104,13 @@ it.each([true, false])("plays through all shifts and the unattended ending (list
       const question = find(".dialogue__speaker")?.textContent?.includes("WHO’S AT WORK");
       if (question) {
         const ipa = find(".dialogue__text")!.textContent!;
+        const reveal = Array.from(root.querySelectorAll<HTMLButtonElement>(".dialogue__choice"))
+          .find(button => button.textContent === "Read the notation");
+        if (reveal) {
+          expect(ipa).not.toContain("[");
+          reveal.click();
+          continue;
+        }
         heard.add(ipa);
         if (!replayed) {
           replayed = true;
@@ -78,7 +139,7 @@ it.each([true, false])("plays through all shifts and the unattended ending (list
     expect(heard).toEqual(new Set(listen ? Object.values(machines).map(m => m.ipa) : []));
     expect(replayed).toBe(listen);
     if (!listen) expect(skipped).toBeGreaterThan(10);
-    expect(mechanisms).toEqual(new Set(["delay", "lift", "seat"]));
+    expect(mechanisms).toEqual(new Set(["delay", "lift", "seat", "tension", "bleed"]));
     expect(mail).toContain("SWALLOW RELAY");
     expect(mail).toContain("Sent: LOT 46");
     expect(mail).toContain("The light switch is behind the coat.");
